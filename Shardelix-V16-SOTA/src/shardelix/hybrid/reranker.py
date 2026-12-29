@@ -125,14 +125,11 @@ class ONNXEdgeReranker:
     name = "onnx_edge_reranker"
 
     def __init__(self, model_path: str, band: int = 12, strip_len: int = 32, providers: Optional[List[str]] = None) -> None:
-        import onnxruntime as ort
+        from shardelix.hybrid.onnx_utils import create_safe_onnx_session
         self.model_path = str(model_path)
         self.band = int(band)
         self.strip_len = int(strip_len)
-        if providers is None:
-            avail = set(ort.get_available_providers())
-            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
-        self.session = ort.InferenceSession(self.model_path, providers=providers)
+        self.session = create_safe_onnx_session(self.model_path, providers=providers, gpu_mem_limit_mb=1024)
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
 
@@ -161,10 +158,18 @@ class ONNXEdgeReranker:
             x[idx_p, :3] = sa.transpose(2, 0, 1)
             x[idx_p, 3:] = sb.transpose(2, 0, 1)
 
+        from shardelix.hybrid.onnx_utils import run_onnx_safe
         logits_chunks = []
-        chunk = 4096
+        chunk = 128
         for start in range(0, n_pairs, chunk):
-            raw_out = np.asarray(self.session.run([self.output_name], {self.input_name: x[start : start + chunk]})[0])
+            raw_out = np.asarray(
+                run_onnx_safe(
+                    self.session,
+                    self.model_path,
+                    self.output_name,
+                    {self.input_name: x[start : start + chunk]},
+                )
+            )
             logits_chunks.append(raw_out.reshape(min(chunk, n_pairs - start), -1).mean(axis=1))
         logits = np.concatenate(logits_chunks, axis=0)
         probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
@@ -187,14 +192,11 @@ class ONNXDualEncoderRetriever:
     name = "onnx_dual_encoder"
 
     def __init__(self, model_path: str, band: int = 12, strip_len: int = 32, providers: Optional[List[str]] = None) -> None:
-        import onnxruntime as ort
+        from shardelix.hybrid.onnx_utils import create_safe_onnx_session
         self.model_path = str(model_path)
         self.band = int(band)
         self.strip_len = int(strip_len)
-        if providers is None:
-            avail = set(ort.get_available_providers())
-            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
-        self.session = ort.InferenceSession(self.model_path, providers=providers)
+        self.session = create_safe_onnx_session(self.model_path, providers=providers, gpu_mem_limit_mb=384)
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
 
@@ -216,9 +218,19 @@ class ONNXDualEncoderRetriever:
             for side in range(4):
                 st = self._resize_strip(_extract_oriented_strip(p.rgba, side, self.band))
                 x[4 * i + side] = st.transpose(2, 0, 1)
+        from shardelix.hybrid.onnx_utils import run_onnx_safe
         chunks = []
-        for s in range(0, m, 4096):
-            out = np.asarray(self.session.run([self.output_name], {self.input_name: x[s : s + 4096]})[0], dtype=np.float32)
+        chunk = 512
+        for s in range(0, m, chunk):
+            out = np.asarray(
+                run_onnx_safe(
+                    self.session,
+                    self.model_path,
+                    self.output_name,
+                    {self.input_name: x[s : s + chunk]},
+                ),
+                dtype=np.float32,
+            )
             chunks.append(out)
         qk = np.concatenate(chunks, axis=0)
         d = qk.shape[1] // 2

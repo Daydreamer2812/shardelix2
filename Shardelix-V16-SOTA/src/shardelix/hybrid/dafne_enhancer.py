@@ -37,10 +37,8 @@ def _get_semantic_backbone_session():
     if cached is not None and cached[0] == mtime:
         return cached[1]
     try:
-        import onnxruntime as ort
-        avail = set(ort.get_available_providers())
-        provs = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
-        sess = ort.InferenceSession(key, providers=provs)
+        from shardelix.hybrid.onnx_utils import create_safe_onnx_session
+        sess = create_safe_onnx_session(key, gpu_mem_limit_mb=1024)
         _SEMANTIC_BACKBONE_CACHE[key] = (mtime, sess)
         return sess
     except Exception:
@@ -69,9 +67,11 @@ def _extract_rotation_invariant_semantic_embs(shapes: Sequence[Any], sess: Any) 
             rk = np.rot90(arr0, k) if k else arr0
             batch[4 * i + k] = rk.transpose(2, 0, 1)
 
+    from shardelix.hybrid.onnx_utils import run_onnx_safe
+    model_path = str((Path(__file__).resolve().parents[3] / "weights" / "sota_semantic_backbone.onnx").resolve())
     chunks = []
-    for s0 in range(0, len(batch), 256):
-        out = np.asarray(sess.run([out_name], {inp_name: batch[s0 : s0 + 256]})[0], dtype=np.float32)
+    for s0 in range(0, len(batch), 64):
+        out = np.asarray(run_onnx_safe(sess, model_path, out_name, {inp_name: batch[s0 : s0 + 64]}), dtype=np.float32)
         chunks.append(out)
     embs4 = np.concatenate(chunks, axis=0).reshape(n, 4, -1)
     pooled = embs4.mean(axis=1)
@@ -247,10 +247,20 @@ def rescore_eroded_se2_candidates(
     neural_probs = np.full(len(candidates), 0.5, dtype=np.float32)
     if reranker is not None and batch_pairs:
         x_all = np.stack(batch_pairs, axis=0).astype(np.float32)
+        from shardelix.hybrid.onnx_utils import run_onnx_safe
         chunks = []
-        for s0 in range(0, len(x_all), 2048):
-            out = np.asarray(reranker.session.run([reranker.output_name], {reranker.input_name: x_all[s0 : s0 + 2048]})[0], dtype=np.float32)
-            chunks.append(out.reshape(min(2048, len(x_all) - s0), -1).mean(axis=1))
+        chunk = 128
+        for s0 in range(0, len(x_all), chunk):
+            out = np.asarray(
+                run_onnx_safe(
+                    reranker.session,
+                    reranker.model_path,
+                    reranker.output_name,
+                    {reranker.input_name: x_all[s0 : s0 + chunk]},
+                ),
+                dtype=np.float32,
+            )
+            chunks.append(out.reshape(min(chunk, len(x_all) - s0), -1).mean(axis=1))
         logits = np.concatenate(chunks, axis=0)
         neural_probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
 

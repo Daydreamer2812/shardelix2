@@ -65,10 +65,8 @@ def _load_onnx_cached(filename: str):
     if cached is not None and cached[0] == mtime:
         return cached[1]
     try:
-        import onnxruntime as ort
-        avail = set(ort.get_available_providers())
-        provs = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
-        sess = ort.InferenceSession(key, providers=provs)
+        from shardelix.hybrid.onnx_utils import create_safe_onnx_session
+        sess = create_safe_onnx_session(key, gpu_mem_limit_mb=1024)
         _MACRO_SESSION_CACHE[key] = (mtime, sess)
         return sess
     except Exception:
@@ -104,9 +102,11 @@ def compute_macro_tile_similarity(canon_T: np.ndarray) -> Optional[np.ndarray]:
         return None
     iname = sess.get_inputs()[0].name
     oname = sess.get_outputs()[0].name
+    from shardelix.hybrid.onnx_utils import run_onnx_safe
+    model_path = str((Path(__file__).resolve().parents[3] / "weights" / "sota_tile_retriever.onnx").resolve())
     chunks = []
-    for s0 in range(0, len(canon_T), 2048):
-        out = np.asarray(sess.run([oname], {iname: canon_T[s0 : s0 + 2048]})[0], dtype=np.float32)
+    for s0 in range(0, len(canon_T), 512):
+        out = np.asarray(run_onnx_safe(sess, model_path, oname, {iname: canon_T[s0 : s0 + 512]}), dtype=np.float32)
         chunks.append(out)
     qk = np.concatenate(chunks, axis=0)
     d = qk.shape[1] // 2
@@ -132,10 +132,12 @@ def score_covit_canvases(canon_T: np.ndarray, candidate_pairs: Sequence[Tuple[in
 
     iname = sess.get_inputs()[0].name
     oname = sess.get_outputs()[0].name
+    from shardelix.hybrid.onnx_utils import run_onnx_safe
+    model_path = str((Path(__file__).resolve().parents[3] / "weights" / "sota_global_covit.onnx").resolve())
     logits_list = []
-    for s0 in range(0, n_u, 1024):
-        raw = np.asarray(sess.run([oname], {iname: canv[s0 : s0 + 1024]})[0], dtype=np.float32)
-        logits_list.append(raw.reshape(min(1024, n_u - s0), -1).mean(axis=1))
+    for s0 in range(0, n_u, 256):
+        raw = np.asarray(run_onnx_safe(sess, model_path, oname, {iname: canv[s0 : s0 + 256]}), dtype=np.float32)
+        logits_list.append(raw.reshape(min(256, n_u - s0), -1).mean(axis=1))
     logits = np.concatenate(logits_list, axis=0)
     probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
     out: Dict[Tuple[int, int], float] = {}
@@ -159,7 +161,9 @@ def infer_jpdvt_global_layout(tiles_4rot: np.ndarray) -> Optional[Tuple[np.ndarr
         return None
     iname = sess.get_inputs()[0].name
     oname = sess.get_outputs()[0].name
-    out = np.asarray(sess.run([oname], {iname: tiles_4rot})[0], dtype=np.float32)  # (N, 4, 4)
+    from shardelix.hybrid.onnx_utils import run_onnx_safe
+    model_path = str((Path(__file__).resolve().parents[3] / "weights" / "sota_layout_vit.onnx").resolve())
+    out = np.asarray(run_onnx_safe(sess, model_path, oname, {iname: tiles_4rot}), dtype=np.float32)  # (N, 4, 4)
     pred_yx = out[:, :, :2]
     pred_var = np.maximum(out[:, :, 2], 1e-3)
     g_log = out[:, :, 3]

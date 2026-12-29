@@ -153,10 +153,20 @@ def rerank_document_strip_costs(
                     batch_x[ptr, 3:] = ls[w_i]
                     ptr += 1
 
+        from shardelix.hybrid.onnx_utils import run_onnx_safe
         logits_list = []
-        for s0 in range(0, total_batch, 4096):
-            out = np.asarray(reranker.session.run([reranker.output_name], {reranker.input_name: batch_x[s0 : s0 + 4096]})[0], dtype=np.float32)
-            logits_list.append(out.reshape(min(4096, total_batch - s0), -1).mean(axis=1))
+        chunk = 128
+        for s0 in range(0, total_batch, chunk):
+            out = np.asarray(
+                run_onnx_safe(
+                    reranker.session,
+                    reranker.model_path,
+                    reranker.output_name,
+                    {reranker.input_name: batch_x[s0 : s0 + chunk]},
+                ),
+                dtype=np.float32,
+            )
+            logits_list.append(out.reshape(min(chunk, total_batch - s0), -1).mean(axis=1))
         probs_all = 1.0 / (1.0 + np.exp(-np.clip(np.concatenate(logits_list, axis=0), -30.0, 30.0)))
         probs_all = probs_all.reshape(len(cands), ns, mw)
 

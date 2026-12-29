@@ -70,12 +70,9 @@ class ONNXRimOutpainterBridge:
     name = "onnx_rim_outpainter"
 
     def __init__(self, model_path: str, providers: Optional[list] = None) -> None:
-        import onnxruntime as ort
+        from shardelix.hybrid.onnx_utils import create_safe_onnx_session
         self.model_path = str(model_path)
-        if providers is None:
-            avail = set(ort.get_available_providers())
-            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
-        self.session = ort.InferenceSession(self.model_path, providers=providers)
+        self.session = create_safe_onnx_session(self.model_path, providers=providers, gpu_mem_limit_mb=1024)
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
 
@@ -92,7 +89,8 @@ class ONNXRimOutpainterBridge:
         inp = np.concatenate([rgb.transpose(2, 0, 1), mask[None].astype(np.float32), dist[None]], axis=0)
         if ph or pw:
             inp = np.pad(inp, ((0, 0), (0, ph), (0, pw)), mode="edge")
-        out = np.asarray(self.session.run([self.output_name], {self.input_name: inp[None].astype(np.float32)})[0][0], dtype=np.float32)
+        from shardelix.hybrid.onnx_utils import run_onnx_safe
+        out = np.asarray(run_onnx_safe(self.session, self.model_path, self.output_name, {self.input_name: inp[None].astype(np.float32)})[0], dtype=np.float32)
         out = out[:, :H, :W]
         pred_rgb = np.clip(out[:3].transpose(1, 2, 0) * 255.0, 0.0, 255.0)
         var_map = np.where(mask, 0.0, np.maximum(out[3], 0.0))

@@ -146,8 +146,28 @@ All results below are **100% blind** and measured on **unseen holdout splits** w
 | **Cho-432 Clean (`cho_01,03,05,07,09`)** | `97.32% / 97.78%` | — | *(regressed on `cho_01`)* | **`97.32% / 97.78%`** *(0% drop)* |
 | **LSU Degraded Strips (3 odd)** | `95.65% / 0.00%` | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** |
 
-### 3. System Validation & Performance
-- **Regression Suite**: **184 / 184 unit & integration tests PASSED (`OK`)** in `293.59 s` with native C++20 `_fl_core.dll` and all 7 ONNX models enabled.
+### 3. External Baselines & Component Ablation (`7` Unseen Hard Cases)
+Mean ± std across 3 unseen eroded `DAFNE` frescoes (`dafne_26..28`) + 4 hard unseen noisy `DIV2K` 2K photos (`div2k_0893..0896`), saved in [`reports/sota_v5_ablation_baselines.json`](Shardelix-V16-SOTA/reports/sota_v5_ablation_baselines.json):
+
+| Method / Ablation Variant | Adjacency F1 (mean ± std) | Direct Position Acc (mean ± std) | Δ vs Gallagher (2012) |
+| :--- | :---: | :---: | :---: |
+| Gallagher (CVPR 2012) MGC-MST | `22.69% ± 5.03%` | `2.43% ± 3.02%` | — |
+| Paikin & Tal (CVPR 2015) Best-Buddy | `29.14% ± 9.12%` | `3.67% ± 4.19%` | `+6.45 / +1.24` |
+| Shardelix V1 (Classical auto-tuned) | `46.29% ± 19.93%` | `21.90% ± 34.16%` | `+23.60 / +19.47` |
+| Ablation A: `+Scale-1 Micro` (DualEnc + XAttn) | `75.32% ± 26.93%` | `71.97% ± 33.88%` | `+52.63 / +69.54` |
+| Ablation B: `+Scale-1+2 Meso` (+CoViT + TileRet) | `76.18% ± 29.36%` | `66.96% ± 43.05%` | `+53.49 / +64.53` |
+| Ablation C: `+Scale-1+2 + C++20 fl_cycle_bp` | `76.15% ± 28.60%` | `66.96% ± 42.75%` | `+53.46 / +64.53` |
+| **Full Shardelix2 V5 (+JPDVT + Full Pipeline)** | **`83.87% ± 23.69%`** | **`77.63% ± 35.19%`** | **`+61.18 / +75.20`** |
+
+### 4. Expanded Holdout Coverage (Mean ± Std)
+| Expanded Holdout Suite | Classical V1 (F1 / DPA) | **Shardelix2 V5 (F1 / DPA)** | Notes |
+| :--- | :---: | :---: | :--- |
+| **Cho-432 Clean (`10/10` odd, `cho_01..19`)** | `97.27% ± 4.70% / 97.59% ± 4.13%` | **`97.27% ± 4.70% / 97.59% ± 4.13%`** | Exact **`0.00%`** regression (`7/10` hit `100.00%`) |
+| **LSU Degraded Strips (`7/7` odd, `σ=28, JPEG=35, ±1px`)** | `96.89% ± 1.96% / 28.57% ± 45.18%` | **`98.76% ± 1.96% / 71.43% ± 45.18%`** | **`+42.86 pts DPA`** (`5/7` hit `100.00%`; `doc03/17` remain `95.65% / 0%`) |
+| **DAFNE Outpainter & `Resurrection_102`** | `23.54` Halo MAE (EDT) | **`20.94` MAE · `88.35%` AUROC** | Verified single-process, **zero OOM** |
+
+### 5. System Validation & Performance
+- **Regression Suite**: **184 / 184 unit & integration tests PASSED (`OK`)** in `293.59 s` with native C++20 `_fl_core.dll` and all 7 ONNX models enabled (re-verified `11 / 11` hybrid tests passing in `2.89 s` after the `onnx_utils.py` hardening).
 - **Native C++20 `fl_cycle_bp`**: **`36.85 ms`** for `432` tiles (`1,728` directed edges, `top_k=6`, 3 iterations).
 - **Immerkær Wavelet Sensor**: Clean `cho_01/03/05` score $\hat{\sigma} \in [0.17, 0.45]$; degraded/noisy suites score $\hat{\sigma} \in [11.39, 21.03]$.
 
@@ -235,6 +255,7 @@ shardelix2/
     ├── src/shardelix/
     │   ├── native_core.py                          # ctypes bridge to _fl_core.dll
     │   ├── hybrid/
+    │   │   ├── onnx_utils.py                       # Bounded CUDA arena session manager & persistent CPU fallback
     │   │   ├── reranker.py                         # ONNXDualEncoderRetriever, ONNXEdgeReranker, cycle_belief_propagation
     │   │   ├── macro_vision.py                     # Immerkær sensor, WholeTileRetriever, GlobalCanvasCoViT, JPDVT polish
     │   │   ├── strip_reranker.py                   # Sliding-window ink-weighted document strip reranker
@@ -254,6 +275,6 @@ shardelix2/
 ## Limitations, Reproducibility & License
 
 - **Information-theoretic ceiling**: Uniform flat regions (e.g., blank sky or dark plaster walls) degraded by heavy sensor noise (`dafne_28`, `div2k_0890`, `div2k_0898`) carry little local boundary mutual information. Global layout priors improve placement, but full recovery on zero-texture regions remains fundamentally ambiguous.
-- **GPU memory note for ONNX Runtime**: On 6 GB laptop GPUs, keeping all 7 CUDA ONNX sessions loaded in one process simultaneously can hit `BFCArena` limits on large 432-tile batches (`onnxruntime-gpu` automatically falls back or can run in CPU mode).
+- **Bounded GPU memory & zero-OOM execution**: All ONNX Runtime sessions (`reranker.py`, `macro_vision.py`, `strip_reranker.py`, `dafne_enhancer.py`, `bridge.py`) are routed through `onnx_utils.py` with `kSameAsRequested` CUDA arenas, `chunk=128` batching, and persistent CPU fallback—verified single-process zero-OOM on a 6 GB RTX 3060 Laptop GPU across all suites including `DAFNE Outpainter` and `Resurrection_102`.
 - **Research inspiration**: *JPDVT* (CVPR 2024), *DiffAssemble* (CVPR), *PuzzleFusion* (NeurIPS), *Immerkær (1996)* noise estimation, and public research datasets *DIV2K*, *DAFNE*, *Cho et al. (MIT 2010)*, and *LSU DocDataset*.
 - **License**: Released under the [MIT License](Shardelix-V16-SOTA/LICENSE).

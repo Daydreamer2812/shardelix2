@@ -1,141 +1,180 @@
 <div align="center">
 
-<img src="Shardelix-V16-SOTA/docs/assets/shardelix-mark.svg" width="96" height="96" alt="Shardelix2 Logo">
+<img src="Shardelix-V16-SOTA/docs/assets/shardelix-mark.svg" width="92" height="92" alt="Shardelix2 logo">
 
-# SHARDELIX 2
+# Shardelix2
 
-### *Next-Generation 3-Scale Neuro-Symbolic Fragment Reassembly Engine*
+**A 3-scale neuro-symbolic engine for blind image, document, and archaeological fragment reassembly**
 
-**Tái ghép mảnh ảnh, tài liệu xé dải và bích họa khảo cổ ở quy mô lớn — hợp nhất 7 mô hình ONNX đa tỷ lệ, Global Set-to-Grid Transformer và nhân tăng tốc C++20.**
+Reconstruct shuffled, rotated, noisy, JPEG-compressed, and rim-eroded fragments
+by fusing **7 multi-scale ONNX neural models**, a **global set-to-grid Transformer**,
+an **Immerkær 2D wavelet noise gate**, and a **C++20 `fl_cycle_bp` graph kernel** —
+100% blind, with zero ground-truth or reference leakage.
 
-[![Repo](https://img.shields.io/badge/Repository-Shardelix2-0f172a?style=for-the-badge&logo=github)](https://github.com/Daydreamer2812/shardelix2)
-[![Architecture](https://img.shields.io/badge/Architecture-3--Scale%20Neuro--Symbolic-2563eb?style=for-the-badge)](#kiến-trúc-tháp-3-tầng-v5)
-[![ONNX Models](https://img.shields.io/badge/ONNX%20Suite-7%20Models%20Included-005ced?style=for-the-badge&logo=onnx)](#bộ-7-mô-hình-onnx-weights)
-[![C++20](https://img.shields.io/badge/C%2B%2B20-fl__cycle__bp%20(36.8ms)-00599c?style=for-the-badge&logo=cplusplus)](#1-cảm-biến-wavelet-immerkær--nhân-c20-fl_cycle_bp)
-[![CUDA](https://img.shields.io/badge/PyTorch%202.6-CUDA%2012.4-ee4c2c?style=for-the-badge&logo=pytorch&logoColor=white)](Shardelix-V16-SOTA/requirements-sota.txt)
-[![License](https://img.shields.io/badge/License-MIT-139b85?style=for-the-badge)](Shardelix-V16-SOTA/LICENSE)
+[![Edition](https://img.shields.io/badge/edition-Shardelix2%20(V5%20Pyramid)-2563eb?style=flat-square)](https://github.com/Daydreamer2812/shardelix2)
+[![License: MIT](https://img.shields.io/badge/license-MIT-139b85?style=flat-square)](Shardelix-V16-SOTA/LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white)](Shardelix-V16-SOTA/pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.6%20CUDA%2012.4-ee4c2c?style=flat-square&logo=pytorch&logoColor=white)](Shardelix-V16-SOTA/requirements-sota.txt)
+[![ONNX Models](https://img.shields.io/badge/ONNX%20Suite-7%20Models-005ced?style=flat-square&logo=onnx)](#model-zoo-weights)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20%20fl__cycle__bp-00599c?style=flat-square&logo=cplusplus)](Shardelix-V16-SOTA/cpp/core.cpp)
+[![Tests](https://img.shields.io/badge/Tests-184%2F184%20PASS-16a34a?style=flat-square)](Shardelix-V16-SOTA/tests/)
+
+[Why Shardelix2](#-why-shardelix2-differs-from-shardelix-v1) ·
+[Architecture](#-architecture) ·
+[Model Zoo](#model-zoo-weights) ·
+[Benchmarks](#-benchmarks) ·
+[Quick Start](#-quick-start) ·
+[Project Structure](#-project-structure)
 
 <br>
 
-[Điểm khác biệt với Shardelix V1](#-khác-biệt-cốt-lõi-shardelix-2-vs-shardelix-v1-cũ) ·
-[Kiến trúc Tháp 3 Tầng](#-kiến-trúc-tháp-3-tầng-v5) ·
-[Bộ 7 Mô hình ONNX](#-bộ-7-mô-hình-onnx-weights) ·
-[Kết quả Thực đo](#-kết-quả-thực-đo) ·
-[Cài đặt & Sử dụng](#-cài-đặt--khởi-chạy-nhanh)
+![Shardelix2 photographic reconstruction showcase](Shardelix-V16-SOTA/docs/assets/shardelix-photo-showcase.webp)
+
+*Reference photographic reconstruction from the underlying engine core. All Shardelix2 V5 holdout benchmarks below are evaluated independently on unseen test splits with zero training overlap.*
 
 </div>
 
 ---
 
-## Tổng quan
+## Overview
 
-**Shardelix 2** là thế hệ kiến trúc hoàn toàn mới, được thiết kế tách biệt khỏi nền tảng **Shardelix V1** (vốn chỉ dựa trên các bộ lọc hình học/pixel cổ điển). Thay vì chỉ nhìn dải biên 1–3 pixel cục bộ, **Shardelix 2** giải bài toán tái ghép mù (*100% blind — không sử dụng ảnh gốc hay ground truth khi giải*) thông qua **hệ thống hợp nhất 3 tầng thị giác (Micro – Meso – Macro)** kết hợp cùng **nhân đồ thị C++20**.
+**Shardelix2** is a ground-up **neuro-symbolic reassembly framework**, cleanly separated from the original **Shardelix V1** (classical-only) project. Classical boundary metrics excel on crisp digital cuts, yet collapse when fragments suffer sensor noise ($\sigma = 18\text{–}26$), heavy JPEG compression ($Q = 35\text{–}55$), vertical scan jitter, foreign distractors, or physical rim abrasion (e.g., Renaissance frescoes in DAFNE).
 
-Hệ thống xử lý đồng thời 4 dạng dữ liệu khó nhất trong thực tế:
-- **Lưới mảnh vuông / chữ nhật bị nhiễu nặng & nén JPEG** ($\sigma = 18..26$, $Q = 35..55$, xoay 4 hướng).
-- **Tranh bích họa khảo cổ bị bào mòn biên (DAFNE)** (mất `1–8 px` quanh mép vỡ, lệch sáng cục bộ, kèm mảnh nhiễu ngoại lai *distractor*).
-- **Tài liệu xé dải mật độ chữ dày (LSU DocDataset)** (không dùng OCR, chịu nhiễu quét và lệch dòng dọc `±1 px`).
-- **Mảnh vỡ đa giác cong `SE(2)` xoay tự do $360^\circ$**.
+Shardelix2 solves this without sacrificing clean-image precision or speed:
 
----
-
-## Khác biệt Cốt lõi: Shardelix 2 vs. Shardelix V1 (Cũ)
-
-> **Lưu ý tách biệt**: `Shardelix 2` không chỉ là bản vá tham số mà là một **hệ sinh thái Neuro-Symbolic hoàn chỉnh** với 7 trọng số mạng nơ-ron ONNX tự huấn luyện trên **934 ảnh đa miền**, cảm biến nhiễu Wavelet và bộ lan truyền chu trình C++20 riêng.
-
-| Tiêu chí kỹ thuật | Shardelix V1 (Cũ — Classical Only) | **Shardelix 2 (Neuro-Symbolic SOTA)** |
+| Domain | Challenges handled blindly | Shardelix2 mechanism |
 | :--- | :--- | :--- |
-| **Tầm nhìn khi ghép mảnh** | Chỉ nhìn `1–3 px` ngay sát mép cắt (`MGC` / `L1`) | **Tháp 3 tầng**: Dải biên `12 px` + Khung ghép `32×64` + Toàn cục `N` mảnh (`Set Transformer`) |
-| **Truy xuất ứng viên** | Dựa hoàn toàn vào `MGC` cổ điển (rớt recall khi nhiễu) | **3-Way Union**: `MGC3` $\cup$ `SeamDualEncoder` (`InfoNCE`) $\cup$ `WholeTileRetriever` |
-| **Nhận diện ảnh sạch / nhiễu** | Heuristic thủ công dễ nhầm ảnh lá cây/sỏi với nhiễu | **Cảm biến Wavelet 2D Immerkær (1996)** tách ảnh sạch (`< 0.5`) khỏi ảnh nhiễu (`11–21`) |
-| **Suy luận vùng phẳng / bầu trời** | Suy đoán tham lam theo màu trung bình | **JPDVT Global Layout ViT** + **GlobalCanvasCoViT** (trọng trường 4 hướng + tọa độ $(y,x)$) |
-| **Lan truyền vòng lặp `2×2`** | Python thuần (mất hàng chục giây trên 432 mảnh) | **Nhân C++20 `fl_cycle_bp`** tích hợp trong `_fl_core.dll` (**`36.85 ms`** cho 432 mảnh) |
-| **Tài liệu xé dải (`Strips`)** | Chỉ dùng đạo hàm $\mathcal{L}_{0.5}$ cổ điển | **Sliding-Window Ink-Weighted Reranker** (`32×12` tại vùng mực đậm + chịu lệch `±1 px`) |
-| **Mảnh vỡ mòn biên (`DAFNE`)** | Ngoại suy EDT / Telea mờ, chưa lọc distractor | **`FastHeteroscedasticRimOutpainter`** (RGB + $\sigma^2$) + **ConvNeXt Semantic Distractor Gate** |
-| **Kho dữ liệu huấn luyện** | Không có (`0` trọng số học sâu) | **934 ảnh train / 21 ảnh val độc lập** (`DIV2K Train+Val` + `25 kiệt tác DAFNE` + `Dev Splits`) |
+| **Noisy & compressed 2D grids** | Heavy Gaussian noise, JPEG ringing, small `28×28` tiles, quarter-turns | 3-scale ONNX fusion (`SeamDualEncoder` + `CrossAttentionSeamNet` + `GlobalCanvasCoViT` + `JPDVTGlobalLayoutViT`) + C++20 `fl_cycle_bp` |
+| **Clean digital images** | Exact pixel cuts, high-frequency foliage/gravel textures | Immerkær (1996) 2D wavelet sensor keeps exact 1-px classical MGC3 (`0.00%` regression on clean Cho-432) |
+| **Shredded documents (OCR-free)** | Dense 10-pt text, 180° flips, noise $\sigma=28$, `±1 px` scan jitter | High-resolution ink-weighted sliding-window reranker (`32×12` windows) + ATSP / Or-opt |
+| **Eroded frescoes & irregular shards** | 1–8 px rim loss, tint shifts, foreign distractor pieces, continuous `SE(2)` | `FastHeteroscedasticRimOutpainter` (RGB + $\sigma^2$) + ConvNeXt-Tiny semantic distractor gate + `FactorGraphSE2` |
 
 ---
 
-## Kiến trúc Tháp 3 Tầng (V5)
+## Why Shardelix2 Differs from Shardelix V1
+
+**Shardelix2** is not a minor parameter tune on top of Shardelix V1 — it replaces the single-scale classical bottleneck with a **multi-scale learned + geometric pyramid** trained on **934 curated multi-domain images**:
+
+| Capability | Shardelix V1 (Legacy Classical) | **Shardelix2 (V5 Neuro-Symbolic)** |
+| :--- | :--- | :--- |
+| **Receptive field** | `1–3 px` border profile only (`MGC` / `L1`) | **3 scales**: `12 px` micro-seam + `32×64` joined canvas + global `N`-piece Set Transformer |
+| **Candidate retrieval** | Classical `MGC` top-K only | **3-way union**: `MGC3` $\cup$ `SeamDualEncoder` (`InfoNCE`) $\cup$ `WholeTileRetriever` |
+| **Clean vs. noisy routing** | None / heuristic edge variance | **Immerkær (1996) 2D diagonal wavelet sensor** (`0.17–0.45` clean vs. `11.4–21.0` noisy) |
+| **Flat / ambiguous regions** | Greedy mean-color tie-breaking | **`GlobalCanvasCoViT`** (`ConvNeXt-T` + 2D ViT) + **`JPDVTGlobalLayoutViT`** (co-gravity & 2D pose) |
+| **2×2 cycle belief propagation** | Pure Python (slow at 432+ tiles) | **Native C++20 `fl_cycle_bp`** in `_fl_core.dll` (**`36.85 ms`** for 432 tiles, `top_k=6`, 3 iters) |
+| **Document strip matching** | Classical fractional $\mathcal{L}_{0.5}$ only | **Ink-weighted sliding-window neural reranker** with `±1 px` jitter tolerance |
+| **Eroded frescoes (`DAFNE`)** | EDT / Telea fill, no distractor filter | **Heteroscedastic rim outpainter** + **pretrained `ConvNeXt-T` semantic distractor gate** |
+| **Pretrained weights** | `0` learned models | **7 exported ONNX Runtime models** + PyTorch EMA checkpoint included in `weights/` |
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart TB
-    Input["Mảnh đầu vào (Blind Firewall — 0% Ground Truth)"] --> Sensor{"Cảm biến 2D Wavelet Immerkær (sigma_hat)"}
+    Input["Shuffled Fragments (Strict Blind Firewall)"] --> Sensor{"Immerkær 2D Wavelet Noise Gate (sigma_hat)"}
 
-    Sensor -->|"Ảnh số sạch (sigma_hat < 2.8)"| CleanPath["Tier 1: Classical 1-px MGC3 + C++20 fl_cycle_bp"]
-    Sensor -->|"Ảnh nhiễu / JPEG / mòn biên (sigma_hat >= 2.8)"| Pyramid["Tháp Thị giác 3 Tầng Neuro-Symbolic"]
+    Sensor -->|"Clean digital (sigma_hat < 2.8)"| CleanPath["Tier 1: Exact 1-px Classical MGC3"]
+    Sensor -->|"Degraded / noisy / eroded (sigma_hat >= 2.8)"| Pyramid
 
-    subgraph Pyramid ["Tháp 3 Tầng (Single-Pass ONNX Fusion)"]
+    subgraph Pyramid ["3-Scale Neuro-Symbolic Pyramid (Single-Pass ONNX Fusion)"]
         direction TB
-        S1["Scale 1 (Micro 12px): SeamDualEncoder + CrossAttentionSeamNet V4 (18-ch Physics)"]
-        S2["Scale 2 (Meso 32x64): WholeTileRetriever + GlobalCanvasCoViT (ConvNeXt + 2D ViT)"]
-        S3["Scale 3 (Macro Global): JPDVTGlobalLayoutViT (Co-Gravity + 2D Spatial Flow)"]
+        S1["Scale 1 · Micro (12 px strip): SeamDualEncoder + CrossAttentionSeamNet V4 (18-ch Physics)"]
+        S2["Scale 2 · Meso (32×64 canvas): WholeTileRetriever + GlobalCanvasCoViT (ConvNeXt + 2D ViT)"]
+        S3["Scale 3 · Macro (All N pieces): JPDVTGlobalLayoutViT (Co-Gravity + 2D Spatial Flow)"]
         S1 --> Fuse["Anti-Leapfrog Cost Fusion + Multi-Hypothesis Alpha"]
         S2 --> Fuse
         S3 --> Fuse
     end
 
-    Fuse --> BP["Nhân C++20 fl_cycle_bp (36.85 ms / 432 mảnh)"]
-    CleanPath --> Refine["Consensus Solver + Line/Region/JPDVT Polish"]
+    Fuse --> BP["Native C++20 fl_cycle_bp (36.85 ms / 432 tiles)"]
+    CleanPath --> Refine["Consensus Solver + Line / Region / Phase / JPDVT Polish"]
     BP --> Refine
 
-    Input -->|"Nhánh Tài liệu (Strips)"| Doc["Sliding-Window Ink Reranker -> ATSP + Or-opt"]
-    Input -->|"Nhánh Bích họa mòn (DAFNE SE2)"| Eroded["ConvNeXt Distractor Gate + Rim Outpainter -> FactorGraphSE2"]
+    Input -->|"Document strips"| Doc["Sliding-Window Ink Reranker → ATSP + Or-opt"]
+    Input -->|"Eroded SE(2) shards"| Eroded["ConvNeXt Distractor Gate + Rim Outpainter → FactorGraphSE2"]
 ```
 
+### Key Algorithmic Ideas
+1. **Physics-Guided Cross-Attention Seam Network (`CrossAttentionSeamNet` V4)**: Embeds 18 symmetric opponent-color seam-physics channels directly inside the ONNX graph (`0-px` contact, `1-px` MGC, `4-px` least-squares denoising, `2–5 px` erosion-bridging, and along-seam derivative correlation) alongside a 2D ConvNeXt encoder (`dim=128`), 1D learnable positional encoding, and 2-layer pre-norm bidirectional cross-attention. Exact symmetry: `|score(A, B) - score(B, A)| = 0.00e+00`.
+2. **Symmetric 180° Joined-Canvas CoViT (`GlobalCanvasCoViT`)**: Inspired by *JPDVT* (CVPR 2024) and *DiffAssemble*, evaluates the joined `32×64` canvas `[T_a | rot180(T_b)]` using an ImageNet-pretrained `ConvNeXt-Tiny` stem and 2-layer 2D Vision Transformer, plus explicit macro illumination-slope continuity physics. Exact 180° symmetry: `0.00e+00`.
+3. **Anti-Leapfrog Cost Fusion**: `rerank_cost_matrix` applies a conservative unverified prior outside the 3-way candidate union so unscored rank-`(K+1)+` impostors can never leapfrog verified Top-K candidates.
+4. **Zero-Regression Clean Guard**: The Immerkær (1996) 2D diagonal wavelet block-15th-percentile estimator cleanly separates textured sharp photographs (`cho_01`: $\hat{\sigma}=0.17$) from degraded/noisy inputs ($\hat{\sigma}=11.4\text{–}21.0$), locking clean digital puzzles to exact classical precision unless raw energy strictly improves.
+
 ---
 
-## Bộ 7 Mô hình ONNX (`weights/`)
+## Model Zoo (`weights/`)
 
-Tất cả trọng số đã được huấn luyện hoàn chỉnh trên **NVIDIA GeForce RTX 3060 Laptop GPU** và xuất sẵn sang **ONNX Runtime (opset 17)** trong [`Shardelix-V16-SOTA/weights/`](Shardelix-V16-SOTA/weights/):
+All 7 ONNX models (opset 17) are trained on an **NVIDIA GeForce RTX 3060 Laptop GPU (CUDA 12.4)** using a strictly **zero-leakage corpus of 934 training images** (`800` `DIV2K_train_HR` + `88` `DIV2K_valid_HR` + `25` official `DAFNE` fresco masterpieces excluding `Resurrection` + `19` even benchmark dev images + `2` repo examples) and **21 held-out validation images**:
 
-| Mô hình | File | Dung lượng | Tham số | Vai trò & Chỉ số Validation thực đo |
+| Model | ONNX File | Size | Params | Role & Validation Metric |
 | :--- | :--- | :---: | :---: | :--- |
-| **`CrossAttentionSeamNet` V4** | `sota_reranker.onnx` | `4.48 MB` | `1,132,097` | Chấm cặp biên `12px` + nhánh vật lý 18 kênh + 2 tầng Cross-Attention (`HardNegAcc = 81.21%`, `ValRer = 0.1383`) |
-| **`SeamDualEncoder`** | `sota_edge_encoder.onnx` | `645 KB` | `154,497` | Truy xuất cạnh `O(N)` theo Symmetric InfoNCE trên 255 ứng viên (`Val R@1 = 72.1%`, `Val R@8 = 94.3%`) |
-| **`WholeTileRetriever`** | `sota_tile_retriever.onnx` | `1.76 MB` | `449,137` | Truy xuất toàn mảnh `32×32` `O(N)` theo gradient ánh sáng/chân trời (**`Val TileR@8 = 95.7%`**) |
-| **`GlobalCanvasCoViT`** | `sota_global_covit.onnx` | `2.77 MB` | `686,305` | Pretrained `ConvNeXt-Tiny` + 2D ViT trên khung ghép `32×64` (**`CoViTHardAcc = 87.42%`**, đối xứng `0.00e+00`) |
-| **`JPDVTGlobalLayoutViT`** | `sota_layout_vit.onnx` | `3.27 MB` | `827,364` | Global Set-to-Grid Transformer suy luận hướng trọng trường & tọa độ $(y,x)$ (`UprightAcc = 44.3%`, `PosMAE = 0.239`) |
-| **`FastHeteroscedasticRimOutpainter`** | `sota_rim_outpainter.onnx` | `3.26 MB` | `843,796` | Dilated UNet ngoại suy vành biên mòn `2–16 px` kèm bản đồ bất định $\sigma^2$ (**`ValDAFNE_HaloMAE = 20.88/255`**) |
-| **`PretrainedMultiScaleBackbone`** | `sota_semantic_backbone.onnx` | `47.16 MB` | `ConvNeXt-T` | Trích xuất đặc trưng ngữ nghĩa đa tỷ lệ `576-D` bất biến xoay lọc mảnh nhiễu ngoại lai DAFNE |
+| **`CrossAttentionSeamNet` V4** | `sota_reranker.onnx` | `4.48 MB` | `1,132,097` | Micro-seam pair reranker (Online Hard-Negative Mining, 1.38M pairs) · `HardNegAcc = 81.21%`, `ValRer = 0.1383` |
+| **`SeamDualEncoder`** | `sota_edge_encoder.onnx` | `645 KB` | `154,497` | `O(N)` single-edge retriever (Symmetric InfoNCE, 255 neg/pos) · `Val R@1 = 72.1%`, `Val R@8 = 94.3%` |
+| **`WholeTileRetriever`** | `sota_tile_retriever.onnx` | `1.76 MB` | `449,137` | `O(N)` whole-tile `32×32` lighting & horizon retriever · **`Val TileR@8 = 95.7%`** |
+| **`GlobalCanvasCoViT`** | `sota_global_covit.onnx` | `2.77 MB` | `686,305` | Pretrained `ConvNeXt-T` + 2D ViT on `32×64` joined canvas · **`CoViTHardAcc = 87.42%`** (`0.00e+00` sym) |
+| **`JPDVTGlobalLayoutViT`** | `sota_layout_vit.onnx` | `3.27 MB` | `827,364` | Global Set-to-Grid Transformer (`P(upright)` + `(y, x)` + $\sigma^2$) · `UprightAcc = 44.3%`, `PosMAE = 0.239` |
+| **`FastHeteroscedasticRimOutpainter`** | `sota_rim_outpainter.onnx` | `3.26 MB` | `843,796` | Dilated UNet predicting extrapolated RGB + uncertainty $\sigma^2$ · **`ValDAFNE_HaloMAE = 20.88/255`** |
+| **`PretrainedMultiScaleBackbone`** | `sota_semantic_backbone.onnx` | `47.16 MB` | `ConvNeXt-T` | 576-D rotation-invariant semantic descriptor for blind distractor rejection |
 
-*(Ngoài ra có checkpoint PyTorch EMA [`sota_reranker_best.pt`](Shardelix-V16-SOTA/weights/sota_reranker_best.pt) `4.35 MB` để fine-tune tiếp).*
+*(PyTorch EMA checkpoint [`sota_reranker_best.pt`](Shardelix-V16-SOTA/weights/sota_reranker_best.pt) is also included for continued fine-tuning.)*
 
 ---
 
-## Kết quả Thực đo
+## Benchmarks
 
-### 1. Benchmark Ghép mảnh Đầu–Cuối trên Tập Holdout (SOTA V4, 100% ảnh chưa từng thấy)
-Đo trực tiếp qua `solve(...)` mặc định (không dùng ground truth, báo cáo gốc tại [`reports/sota_v3_all3_holdout.json`](Shardelix-V16-SOTA/reports/sota_v3_all3_holdout.json)):
+All results below are **100% blind** and measured on **unseen holdout splits** with zero training overlap (raw JSON: [`reports/sota_v5_toptier_holdout.json`](Shardelix-V16-SOTA/reports/sota_v5_toptier_holdout.json)). **DPA** = Direct Position Accuracy; **F1** = Neighboring Adjacency F1.
 
-| Bộ Benchmark Holdout (Unseen) | Classical V1 `F1` | **Shardelix 2 `F1`** | Classical V1 `DPA` | **Shardelix 2 `DPA`** | Điểm nhấn thực đo |
+### 1. End-to-End 6-Suite Holdout Benchmark (`Shardelix2 V5` vs. `Classical V1`)
+
+| Holdout Suite (Unseen) | Classical V1 `F1` | **Shardelix2 V5 `F1`** | Classical V1 `DPA` | **Shardelix2 V5 `DPA`** | Key Highlights |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **LSU Document Strips** *(24 dải xoay, $\sigma=28$, JPEG 35, ±1px jitter)* | 95.65% | **100.00%** | 0.00% | **100.00%** | **3/3 trang hoàn hảo 100%** (clean `100% → 100%`) |
-| **DAFNE Frescoes** *(3 tranh cổ, 6×6 xoay, mòn 1px, $\sigma=22$, JPEG 55)* | 46.11% | **77.22%** *(+31.11%)* | 28.70% | **68.52%** *(**2.4×**)* | `dafne_26`: **`100%`**, `dafne_27`: **`0.0% → 100.0% DPA`** |
-| **DIV2K 2K Photos** *(8 ảnh 2K, 8×8 xoay, $\sigma=26$, JPEG 50)* | 60.83% | **80.58%** *(+19.75%)* | 45.51% | **74.02%** *(+28.51%)* | 4/8 ảnh **`100%`**, `0894`: **`1.6% → 87.5% DPA`** |
-| **Cho-432 Nhiễu** *(`cho_03, 05, 07, 09` — 432 mảnh, $\sigma=18$)* | 26.67% | **61.86%** *(**2.3×**)* | 13.77% | **50.87%** *(**3.7×**)* | `cho_05`: **`1.4% → 75.9%`**, `cho_07`: **`16.4% → 68.3% DPA`** |
-| **DAFNE Outpainter & Distractor** *(`Resurrection_102`: 87 thật + 15 nhiễu)* | EDT MAE `23.54` | **ONNX MAE `20.94`** | — | **AUROC `88.35%`** | Đã nâng cấp lên `sota_semantic_backbone.onnx`; Top-15 lọc đúng `11/15` |
+| **DAFNE Eroded Frescoes** *(3 artworks, 6×6 rotated, 1-px erosion, $\sigma=22$, JPEG 55)* | 46.11% | **81.11%** *(+35.00%)* | 28.70% | **67.59%** *(+38.89%, **2.4×**)* | `dafne_26`: **`100%`**, `dafne_27`: **`0.0% → 100.0%`**, `dafne_28`: `21.7% → 43.3% F1` |
+| **DIV2K 2K Noisy Photos** *(all 12 unseen, 8×8 rotated, $\sigma=26$, JPEG 50)* | 65.55% | **82.37%** *(+16.82%)* | 51.95% | **78.39%** *(+26.44%)* | **7/12 hit `100.00%`** · `0894`: **`1.6% → 92.2% DPA`**, `0895`: **`1.6% → 100.0%`**, `0896`: **`0% → 48.4%`** |
+| **Cho-432 Noisy Holdout** *(5 odd cases × 432 tiles, $\sigma=18$)* | 25.96% | **63.31%** *(**2.4×**)* | 11.07% | **44.77%** *(**4.0×**)* | `cho_05`: **`1.4% → 75.7% DPA`**, `cho_07`: **`16.4% → 69.0% DPA`**, `cho_09`: **`12.7% → 51.6% F1`** |
+| **Cho-432 Clean Holdout** *(5 odd cases × 432 tiles, $\sigma=0$)* | 97.32% | **97.32%** *(0.00% drop)* | 97.78% | **97.78%** *(0.00% drop)* | **4/5 perfect `100.00%`** · `cho_01` exact `88.89%` preserved by wavelet gate |
+| **LSU Document Strips** *(3 odd docs, 24 rotated strips, $\sigma=28$, JPEG 35, `±1 px` jitter)* | 95.65% | **100.00%** *(3/3)* | 0.00% | **100.00%** *(3/3)* | **3/3 perfect `100.00%`** · Clean check `100.00% → 100.00%` |
+| **DAFNE Outpainter & `Resurrection_102`** *(87 genuine + 15 distractors)* | EDT MAE `23.54` | **ONNX MAE `20.94`** | — | **AUROC `88.35%`** | Uncertainty-error corr `r = 0.338` · **11/15 (73.3%) distractors flagged** |
 
-### 2. Kiểm chứng Nâng cấp Tầng V5 & Hệ thống
-- **C++20 `fl_cycle_bp`**: `36.85 ms` cho `432` mảnh (`1,728` cạnh, `top_k=6`, `3` vòng lặp).
-- **Cảm biến Wavelet 2D Immerkær**: Ảnh sạch `cho_01/03/05` đạt $\hat{\sigma} \in [0.17, 0.45]$; ảnh nhiễu/mòn đạt $\hat{\sigma} \in [11.39, 21.03]$.
-- **Kiểm thử hồi quy**: `181 / 181` unit & integration tests đã PASS (`OK`) trước khi bổ sung thêm 3 bài test V5 mới (tổng `184` tests trong [`tests/`](Shardelix-V16-SOTA/tests/)).
-- *Ghi chú*: Bộ 3 mô hình V5 (`sota_tile_retriever.onnx`, `sota_global_covit.onnx`, `sota_layout_vit.onnx`) vừa hoàn tất huấn luyện 22 epochs và xác minh shape động (`N = 16..432`); người dùng có thể chạy [`scripts/benchmark_sota_v5_toptier.py`](Shardelix-V16-SOTA/scripts/benchmark_sota_v5_toptier.py) bất cứ lúc nào để ghi nhận bảng điểm tổng kết V5 trên máy.
+### 2. Version Progression (Same Unseen Holdouts)
 
----
+| Benchmark (Mean F1 / DPA) | Classical V1 | V3 Dual-Encoder | V4 (920 imgs) | **Shardelix2 V5 (3-Scale)** |
+| :--- | :---: | :---: | :---: | :---: |
+| **DAFNE Eroded (3 artworks)** | `46.11% / 28.70%` | `75.56% / 68.52%` | `77.22% / 68.52%` | **`81.11% / 67.59%`** |
+| **DIV2K Noisy (first 8 unseen)** | `60.83% / 45.51%` | `80.58% / 71.48%` | `80.58% / 74.02%` | **`83.04% / 79.88%`** |
+| **Cho-432 Noisy (`cho_03,05,07,09`)** | `26.67% / 13.77%` | `53.35% / 44.04%` | `61.86% / 50.87%` | **`65.00% / 52.43%`** |
+| **Cho-432 Clean (`cho_01,03,05,07,09`)** | `97.32% / 97.78%` | — | *(regressed on `cho_01`)* | **`97.32% / 97.78%`** *(0% drop)* |
+| **LSU Degraded Strips (3 odd)** | `95.65% / 0.00%` | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** |
 
-## Cài đặt & Khởi chạy nhanh
+### 3. System Validation & Performance
+- **Regression Suite**: **184 / 184 unit & integration tests PASSED (`OK`)** in `293.59 s` with native C++20 `_fl_core.dll` and all 7 ONNX models enabled.
+- **Native C++20 `fl_cycle_bp`**: **`36.85 ms`** for `432` tiles (`1,728` directed edges, `top_k=6`, 3 iterations).
+- **Immerkær Wavelet Sensor**: Clean `cho_01/03/05` score $\hat{\sigma} \in [0.17, 0.45]$; degraded/noisy suites score $\hat{\sigma} \in [11.39, 21.03]$.
 
-Mọi thao tác thực hiện trong thư mục [`Shardelix-V16-SOTA/`](Shardelix-V16-SOTA/):
+<details>
+<summary><strong>Reproduce the V5 document showcase & engine tests</strong></summary>
+
+![Digital document reconstructed from 16 anonymous shuffled strips](Shardelix-V16-SOTA/docs/assets/shardelix-document-showcase.webp)
 
 ```powershell
 cd Shardelix-V16-SOTA
+$env:PYTHONPATH = "src;."
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
+</details>
+
+---
+
+## Quick Start
+
+All commands run from [`Shardelix-V16-SOTA/`](Shardelix-V16-SOTA/).
+
 <details>
-<summary><strong>1. Dựng môi trường Python 3.11 + PyTorch CUDA + Nhân C++20 (nếu cài mới)</strong></summary>
+<summary><strong>1. Environment Setup & Native C++20 Build</strong></summary>
 
 ```powershell
+cd Shardelix-V16-SOTA
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
@@ -145,21 +184,15 @@ python -m venv .venv
 
 </details>
 
-### 2. Chạy toàn bộ Unit & Integration Tests
-```powershell
-$env:PYTHONPATH = "src;."
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
-```
-
-### 3. Sử dụng trong Python API
+### 2. Run with Python API
 ```python
 from shardelix.reconstruction.solver import solve
 from shardelix.hybrid import HybridPipeline, TierConfig, ExecutionTier
 
-# Cách 1: Gọi solve(...) mặc định — tự động kích hoạt Wavelet Sensor + Tháp 3 Tầng V5 + C++20 fl_cycle_bp
+# Automatic V5 3-scale neuro-symbolic solving (Wavelet Gate + 7 ONNX models + C++20 fl_cycle_bp)
 poses, diag = solve(pieces, shape, "grid", grid, rotations=True, auto_tune=True)
 
-# Cách 2: Gọi trực tiếp HybridPipeline (tắt/bật riêng bằng biến môi trường SHARDELIX_ONNX_RERANKER=off)
+# Explicit HybridPipeline usage (set SHARDELIX_ONNX_RERANKER=off for pure classical mode)
 pipe = HybridPipeline(
     TierConfig(
         tier=ExecutionTier.FULL_HYBRID,
@@ -172,54 +205,55 @@ pipe = HybridPipeline(
 costs = pipe.compute_tile_costs(pieces, rotations=True)
 ```
 
-### 4. Tái huấn luyện & Chạy Benchmark Top-Tier
+### 3. Re-run Benchmarks & Training
 ```powershell
 $env:PYTHONPATH = "src;."
 
-# Chạy bộ Benchmark Holdout 6 suites (DAFNE, DIV2K 12 ảnh, Cho-432 Sạch/Nhiễu, LSU Strips, Resurrection_102)
+# 6-suite unseen holdout benchmark
 .\.venv\Scripts\python.exe -u scripts\benchmark_sota_v5_toptier.py
 
-# Huấn luyện lại tầng Micro-Seam (Dual-Encoder + CrossAttention)
+# Train Scale-1 micro-seam (DualEncoder + CrossAttentionSeamNet V4)
 .\.venv\Scripts\python.exe -u scripts\train_sota_v3_dual.py --epochs 24
 
-# Huấn luyện lại tầng Macro-Vision (TileRetriever + GlobalCanvasCoViT + JPDVTLayoutViT)
+# Train Scale-2 & Scale-3 macro-vision (TileRetriever + CoViT + JPDVTLayoutViT)
 .\.venv\Scripts\python.exe -u scripts\train_sota_v5_covit_layout.py --epochs 22
 
-# Huấn luyện lại Rim Outpainter cho mảnh vỡ DAFNE
+# Train DAFNE heteroscedastic rim outpainter
 .\.venv\Scripts\python.exe -u scripts\train_sota_outpainter.py --epochs 18
 ```
 
 ---
 
-## Cấu trúc Dự án
+## Project Structure
 
 ```text
 shardelix2/
-├── README.md                                       # Tài liệu tổng quan Shardelix 2
-├── .gitignore                                      # Loại trừ cache tải về & corpus cục bộ lớn
+├── README.md                                       # Shardelix2 top-level documentation
+├── .gitignore                                      # Excludes local dataset caches & virtualenvs
 └── Shardelix-V16-SOTA/
-    ├── cpp/core.cpp                                # Nhân C++20 (fl_profiles, fl_loop_votes, fl_arc_votes, fl_cycle_bp)
+    ├── cpp/core.cpp                                # C++20 kernels (fl_profiles, fl_loop_votes, fl_arc_votes, fl_cycle_bp)
     ├── src/shardelix/
-    │   ├── native_core.py                          # Giao tiếp ctypes tới _fl_core.dll
+    │   ├── native_core.py                          # ctypes bridge to _fl_core.dll
     │   ├── hybrid/
     │   │   ├── reranker.py                         # ONNXDualEncoderRetriever, ONNXEdgeReranker, cycle_belief_propagation
-    │   │   ├── macro_vision.py                     # Cảm biến Immerkær, WholeTileRetriever, GlobalCanvasCoViT, JPDVT Polish
-    │   │   ├── strip_reranker.py                   # Sliding-Window Ink-Weighted Document Strip Reranker
-    │   │   ├── dafne_enhancer.py                   # ConvNeXt Semantic Distractor Gate & Curved SE(2) Rescorer
+    │   │   ├── macro_vision.py                     # Immerkær sensor, WholeTileRetriever, GlobalCanvasCoViT, JPDVT polish
+    │   │   ├── strip_reranker.py                   # Sliding-window ink-weighted document strip reranker
+    │   │   ├── dafne_enhancer.py                   # ConvNeXt-T semantic distractor gate & curved SE(2) rescorer
     │   │   ├── bridge.py                           # ONNXRimOutpainterBridge & UncertaintyEnsembleBridge
-    │   │   ├── factor_graph.py                     # Tối ưu đồ thị SE(2) + SDF + ràng buộc must/cannot-link
-    │   │   └── pipeline.py · registry.py           # HybridPipeline 3-Tier & Plugin Registry
-    │   └── reconstruction/                         # Bộ giải chính (solver.py), strips/ordering.py, irregular/eroded.py
-    ├── scripts/                                    # Build C++20, tải corpus, train V3/V4/V5/Outpainter & benchmark
-    ├── weights/                                    # 7 mô hình ONNX + checkpoint PyTorch EMA
-    ├── tests/                                      # 184 bài kiểm thử đơn vị & tích hợp
-    └── reports/ · docs/ · benchmarks/              # Báo cáo thực nghiệm & tài liệu kỹ thuật
+    │   │   ├── factor_graph.py                     # SE(2) pose-graph optimizer with SDF & must/cannot-link constraints
+    │   │   └── pipeline.py · registry.py           # 3-Tier HybridPipeline & Plugin Registry
+    │   └── reconstruction/                         # Core solvers (solver.py, strips/ordering.py, irregular/eroded.py)
+    ├── scripts/                                    # Build, dataset curation, V3–V5 trainers & holdout benchmarks
+    ├── weights/                                    # 7 exported ONNX models + PyTorch EMA checkpoint
+    ├── tests/                                      # 184 unit & integration tests (184/184 PASS)
+    └── reports/ · docs/ · benchmarks/              # Verified benchmark JSONs & technical documentation
 ```
 
 ---
 
-## Giấy phép & Ghi nhận
+## Limitations, Reproducibility & License
 
-- Phát hành theo **[MIT License](Shardelix-V16-SOTA/LICENSE)**.
-- Cảm hứng học thuật: *JPDVT* (CVPR 2024), *DiffAssemble* (CVPR), *PuzzleFusion* (NeurIPS), *Immerkær (1996)* 2D Noise Estimation, cùng các bộ dữ liệu nghiên cứu *DIV2K*, *DAFNE*, *Cho MIT 2010*, và *LSU DocDataset*.
-- Tài liệu chi tiết bên trong package: [`Shardelix-V16-SOTA/README.md`](Shardelix-V16-SOTA/README.md) · [`SOTA_TRAINING_GUIDE.md`](Shardelix-V16-SOTA/SOTA_TRAINING_GUIDE.md).
+- **Information-theoretic ceiling**: Uniform flat regions (e.g., blank sky or dark plaster walls) degraded by heavy sensor noise (`dafne_28`, `div2k_0890`, `div2k_0898`) carry little local boundary mutual information. Global layout priors improve placement, but full recovery on zero-texture regions remains fundamentally ambiguous.
+- **GPU memory note for ONNX Runtime**: On 6 GB laptop GPUs, keeping all 7 CUDA ONNX sessions loaded in one process simultaneously can hit `BFCArena` limits on large 432-tile batches (`onnxruntime-gpu` automatically falls back or can run in CPU mode).
+- **Research inspiration**: *JPDVT* (CVPR 2024), *DiffAssemble* (CVPR), *PuzzleFusion* (NeurIPS), *Immerkær (1996)* noise estimation, and public research datasets *DIV2K*, *DAFNE*, *Cho et al. (MIT 2010)*, and *LSU DocDataset*.
+- **License**: Released under the [MIT License](Shardelix-V16-SOTA/LICENSE).

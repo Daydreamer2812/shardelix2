@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shardelix · Image Fragment Workbench</title>
+<meta name="description" content="Generate fragments, reconstruct them automatically or with explicit matching assistance, and evaluate independently."><meta name="theme-color" content="#f7f8f5">
+<style>
+:root{color-scheme:light;--paper:#f5f6f2;--white:#fff;--ink:#19312b;--muted:#5b6b65;--line:#d9e0da;--accent:#117a5a;--accentDark:#07553d;--accentWash:#e5f3ec;--warning:#9a621c;--danger:#a62e35;--canvas:#e8ebe7;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;transition:background .14s,border-color .14s,transform .14s}button:active:not(:disabled){transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #75c7aa;outline-offset:3px}button:hover:not(:disabled){border-color:var(--accent)}
+header{background:#172923;color:#f6faf6;display:flex;align-items:center;justify-content:space-between;min-height:66px;padding:12px clamp(16px,3.8vw,56px);gap:16px}
+.brand{display:flex;gap:12px;align-items:center;min-width:0}.brand h1{font-size:21px;letter-spacing:-.7px;margin:0;font-weight:750;line-height:1.1}.brand small{font-size:11px;color:#bad0c4}.mark{display:grid;grid-template-columns:repeat(2,12px);gap:3px;flex-shrink:0;transform:rotate(-8deg)}.mark i{height:12px;background:#69c1a0;border-radius:2px}.mark i:nth-child(2){background:#dbf4de;transform:translateY(-3px)}.mark i:nth-child(3){background:#b4e1c2}.mark i:nth-child(4){background:#379676}.header-info{display:flex;gap:9px;align-items:center}.pill{display:inline-flex;align-items:center;gap:5px;background:#e8ede8;color:#556a5f;border-radius:4px;padding:5px 8px;font-size:11px;font-weight:650;white-space:nowrap}.pill.green{color:var(--accentDark);background:var(--accentWash)}.pill.blue{background:#e4eeeb;color:var(--accentDark)}header .pill{background:#2f443a;color:#c9ded1}
+main{max-width:1640px;margin:auto;padding:24px clamp(16px,3.8vw,56px) 30px}.eyebrow{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:1.1px;color:var(--accentDark);margin:0 0 5px}.hero{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:0 0 17px}.hero h2{margin:0;font-size:clamp(23px,2.4vw,34px);font-weight:730;letter-spacing:-1.1px;line-height:1.16}.hero p{margin:6px 0 0;color:var(--muted);font-size:13px}.tabbar{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#e9ede8;border:1px solid var(--line);padding:4px;border-radius:8px;margin-bottom:20px;max-width:650px}.tabbar button{text-align:left;display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid transparent;border-radius:5px;background:none;color:var(--muted);font-weight:680;min-height:54px}.tabbar button.active{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 1px 3px #122a1913}.tabbar .step{font:600 11px var(--mono);padding:5px 6px;background:transparent;border:1px solid #cbd7ce;border-radius:4px}.tabbar .active .step{color:#fff;background:var(--accent);border-color:var(--accent)}.tabbar small{display:block;font-weight:400;font-size:11px}
+.layout{display:grid;grid-template-columns:342px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:8px;min-width:0}.settings{padding:20px}.content{padding:20px}.section{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:15px}.section h3{font-size:14px;font-weight:720;letter-spacing:-.24px;margin:0}.section .sub{font-size:11px;color:var(--muted)}
+.drop{position:relative;display:block;padding:20px 12px;text-align:center;border:1.5px dashed #a2b6a6;background:#f7faf7;border-radius:6px;cursor:pointer;margin-bottom:9px}.drop.drag,.drop:hover{background:#eaf6ef;border-color:var(--accent)}.drop strong{display:block;color:var(--accentDark);font-weight:700;margin:3px 0}.drop small{color:var(--muted);overflow-wrap:anywhere}.drop input{position:absolute;opacity:0;width:1px!important;height:1px;padding:0!important;clip-path:inset(50%)}.drop:focus-within{outline:3px solid #75c7aa;outline-offset:2px}.upload-icon{display:inline-grid;place-items:center;width:35px;height:35px;color:var(--accentDark);border:1px solid #c9dfd1;background:#fff;border-radius:6px;font-size:22px;line-height:1}.quiet{background:none;border:1px solid transparent;color:var(--accentDark);font-size:12px;font-weight:680;text-decoration:underline;text-underline-offset:3px;padding:3px 0;min-height:30px}.label{display:block;font-weight:660;font-size:12px;margin:14px 0 5px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fields>*{min-width:0}input:not([type=checkbox]):not([type=range]),select{background:#fff;border:1px solid #ccd8cf;border-radius:5px;color:var(--ink);padding:10px;width:100%;min-width:0;min-height:42px}input[readonly],select:disabled{background:#edf1ed;color:var(--muted)}.hint{color:var(--muted);font-size:11px;margin:6px 0;line-height:1.45;overflow-wrap:anywhere}.callout{padding:11px;background:#edf5ef;color:#295448;border:1px solid #d4e4d8;border-radius:5px;font-size:11.5px;margin:10px 0;overflow-wrap:anywhere}.callout.warn{background:#fff7e9;border-color:#ebd9b8;color:var(--warning)}.callout.error{background:#fff0f0;border-color:#edc6c8;color:var(--danger)}.check{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:12px}.check input,input[type=range]{accent-color:var(--accent)}input[type=range]{width:100%}.split{border-top:1px solid var(--line);margin-top:16px;padding-top:15px}details summary{font-weight:650;color:var(--ink);cursor:pointer;font-size:12px;min-height:30px}details[open] summary{margin-bottom:8px}.actions{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}.button{display:inline-flex;justify-content:center;align-items:center;gap:7px;border:1px solid #cbd8ce;background:white;color:var(--ink);font-weight:670;border-radius:5px;padding:10px 12px;min-height:40px;text-decoration:none;font-size:12px}.button:hover:not(:disabled){background:#f0f8f2}.primary{background:var(--accent);color:white;border-color:var(--accent);flex:1}.primary:hover:not(:disabled){background:var(--accentDark)}.truth-slot{padding:12px;background:#f9faf8;border:1px solid var(--line);border-radius:6px}.truth-slot .label{margin-top:0}.truth-slot input{font-size:11px;border:0!important;padding:5px 0!important;min-height:38px!important}.truth-slot input::file-selector-button{border:1px solid #cad7ce;background:#fff;border-radius:4px;padding:7px;color:var(--ink);margin-right:6px;cursor:pointer}.truth-slot .hint{margin:1px 0 7px}.truth-file{font-weight:650;overflow-wrap:anywhere;font-size:12px}
+.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}.dot{width:8px;height:8px;background:#a1b1a8;border-radius:50%;flex-shrink:0}.dot.running{background:#e69b34;animation:pulse 1.1s infinite}.dot.done{background:#268b5c}.dot.error{background:#bd3b45}@keyframes pulse{50%{opacity:.45}}.bar{height:3px;background:#e6ece6;margin:0 0 17px;border-radius:3px;overflow:hidden}.bar span{display:block;background:var(--accent);height:100%;width:0;transition:width .25s}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;padding:1px;background:var(--line);border-radius:6px;margin-bottom:18px;overflow:hidden}.stat{background:#fff;padding:12px 15px;min-width:0}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{display:block;font-size:22px;letter-spacing:-.5px;font-weight:680;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.stat .minor{font-size:15px}
+.panes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.panes.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.view{border:1px solid #d4ded5;border-radius:6px;overflow:hidden;min-width:0}.viewhead{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f7f9f5;border-bottom:1px solid var(--line);font-size:12px;font-weight:680;padding:10px 12px;min-height:41px}.viewhead .check{margin:0;font-size:11px}.canvas{height:clamp(250px,37vw,430px);display:flex;align-items:center;justify-content:center;overflow:auto;background-color:#e7ebe6;background-image:conic-gradient(#dde3dd 25%,transparent 0 50%,#dde3dd 0 75%,transparent 0);background-size:18px 18px}.canvas img{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}.canvas.zoom{justify-content:start;align-items:start}.canvas.zoom img{max-width:none;max-height:none;cursor:zoom-out}.empty{text-align:center;padding:24px;color:var(--muted);max-width:270px;background:#f8faf6ed;border:1px solid #dae4d9;border-radius:5px;margin:12px}.empty .art{display:grid;grid-template-columns:repeat(3,20px);justify-content:center;gap:4px;margin:0 auto 15px;transform:rotate(-5deg)}.empty .art i{height:20px;border:1px solid #a8bfb0;border-radius:3px;background:#dce8dc}.empty .art i:nth-child(2){background:#b2d8c0;transform:translateY(-6px)}.empty .art i:nth-child(6){background:#9dceb2;transform:translateX(6px)}.empty strong{display:block;color:var(--ink);font-size:14px;letter-spacing:-.25px;margin-bottom:4px}.downloads{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.downloads .button{color:var(--accentDark);min-height:38px;font-size:11.5px}.handoff{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:15px;margin-top:16px;background:#eaf5ee;border:1px solid #c7e3d1;border-radius:6px}.handoff strong{display:block;font-size:13px}.handoff .button{flex:none}.handoff .hint{margin:3px 0 0}.table-wrap{overflow:auto;margin-top:10px;max-width:100%}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);background:#f7f9f5}td.error{color:var(--danger);white-space:normal}pre{max-height:300px;overflow:auto;background:#f4f6f3;padding:12px;border-radius:6px;font:11px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}footer{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px;padding-top:14px}.hidden,[hidden]{display:none!important}
+@media(max-width:1080px){.layout{grid-template-columns:300px minmax(0,1fr)}.panes.compare{grid-template-columns:minmax(0,1fr)}.canvas{height:300px}}
+@media(max-width:760px){main{padding:18px 12px}.layout{grid-template-columns:minmax(0,1fr);gap:12px}.hero{align-items:start;flex-wrap:wrap;gap:8px}.hero h2{font-size:25px}.header-info .pill:first-child{display:none}.panel{padding:14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tabbar{margin-bottom:14px}.tabbar button{padding:8px;gap:7px;font-size:12px}.tabbar small{font-size:10px}.canvas{height:270px}.section{flex-wrap:wrap}.handoff{grid-template-columns:minmax(0,1fr)}.handoff .button{width:100%}footer{flex-wrap:wrap}}
+@media(max-width:390px){.brand h1{font-size:18px}.brand small{display:none}header{padding:10px 12px}.tabbar small{display:none}.stat{padding:10px}.hero p{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><h1>Shardelix <span style="font-weight:500;color:#b9dcc8">Studio</span></h1><small>Digital image &amp; document reconstruction</small></div></div><div class="header-info"><span class="pill" id="engineBadge">CPU only</span><span class="pill">v__SHARDELIX_VERSION__ · Unified</span></div></header>
+<main>
+<div class="hero"><div><p class="eyebrow">Image reconstruction workbench</p><h2 id="workspaceTitle">Fragment generator</h2><p id="workspaceIntro">Create shuffled pieces and export a reproducible case. No solving takes place.</p></div><span class="pill green">● Local computation · no upload server</span></div>
+<nav class="tabbar" aria-label="Workflow"><button type="button" id="imageTab" class="active" aria-current="page"><span class="step">01</span><span>Fragment generator<small>Cut · rotate · export</small></span></button><button type="button" id="fragmentTab"><span class="step">02</span><span>Reconstruction<small>Import · solve · evaluate</small></span></button></nav>
+<div class="layout">
+<section class="panel settings">
+<div class="section"><h3 id="settingsTitle">Source and cut settings</h3><span class="sub">CONFIGURATION</span></div>
+<form id="configForm">
+<label class="drop" id="drop"><span class="upload-icon">↑</span><strong id="prompt">Choose image or PDF</strong><small id="fileLabel">Drop a file or click to browse</small><input id="upload" type="file" accept="image/*,.pdf"></label>
+<button class="quiet" type="button" id="sample">Use a synthetic sample</button>
+<div id="inputModeWrap" hidden><label class="label" for="inputMode">Input type</label><select id="inputMode"><option value="auto" selected>Automatic detection</option><option value="digital">Digital fragments</option><option value="scan">Irregular fragments / physical scans (experimental)</option></select><p class="hint">Automatic detection selects the solver from the fragments. Override only if needed.</p></div>
+<div id="scanHelp" class="callout" hidden><strong>Irregular fragments / physical scans · experimental</strong><p class="hint">Upload PNG/JPEG scans or a ZIP. Use transparent PNGs, color-keyed digital fragments, or a flat matte contrasting background with common DPI/scale, margins and non-touching pieces. Multiple pieces per image are supported. Browser accepts up to 4,096 uploaded/detected pieces; native uses adaptive RAM and pixel budgets (outer archive ceiling 262,144); 128 scanned strips. Intact and missing-edge fragments use the same automatic workflow, with a memory-aware search. Missing material remains transparent; uncertain groups stay separate. No grid, source size or angle needed. Perspective, curled paper and overlapping pieces are not corrected. A complete placement is not a verified match.</p></div>
+<div id="metadataWrap" hidden><label class="check"><input id="useMeta" type="checkbox" checked> Automatic setup (recommended)</label><p class="hint">Upload fragments, then run. The engine detects the grid or reads archive metadata. Uncheck only to override the geometry.</p><div id="metadataInfo" class="callout">Select fragments or ZIP.</div></div>
+<div id="geometryFields">
+<label class="label" for="cut">Cut family</label><select id="cut"><option value="grid">Rectangular grid</option><option value="strips">Vertical strips</option><option value="horizontal-strips">Horizontal strips</option><option value="jagged">Jagged</option><option value="wavy">Wavy</option><option value="jigsaw">Jigsaw</option><option value="random">Mixed irregular</option><option value="document" hidden>Document strips (unknown width)</option></select>
+<div id="manualFields" hidden><div id="inferredLayoutWrap" hidden><label class="label" for="inferredLayout">Suggested grid layout</label><select id="inferredLayout"></select><p class="hint">Estimated from opaque equal-size tiles; select the original aspect ratio or edit dimensions. Assumes no missing pieces.</p></div>
+<div class="fields"><div><label class="label" for="width">Canvas width</label><input id="width" type="number" min="1" value="1024"></div><div><label class="label" for="height">Canvas height</label><input id="height" type="number" min="1" value="1024"></div></div>
+<div class="fields" id="gridFields"><div><label class="label" for="rows">Rows</label><input id="rows" type="number" min="1" value="16"></div><div><label class="label" for="cols">Columns</label><input id="cols" type="number" min="1" value="16"></div></div>
+<div id="expectedWrap"><label class="label" for="expected">Complete piece count (0 = auto)</label><input id="expected" type="number" min="0" value="0"></div>
+</div>
+<div id="demoFields">
+<div class="fields"><div><label class="label" for="count">Pieces</label><input id="count" type="number" min="1" value="256"></div><div><label class="label" for="maxSide">Preferred resolution</label><select id="maxSide"><option value="128">128 px</option><option value="256">256 px</option><option value="512">512 px</option><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option><option value="8192">8192 px</option><option value="0">Original</option></select></div></div>
+<p class="hint" id="capHint"></p><p class="hint">Canvas auto-fits the exact piece count and memory limit; actual resolution is shown after generation.</p>
+<div id="pageWrap" hidden><label class="label" for="page">PDF page</label><input id="page" type="number" min="1" value="1"></div>
+</div>
+<label class="label" for="angle">Fragment rotation</label><select id="angle"><option value="none">Upright only</option><option value="quarter" selected>Quarter-turn (0°, 90°, 180°, 270°)</option><option value="continuous">Any angle (experimental)</option></select>
+<p class="hint" id="rotationHint" hidden>Continuous pose depends on alpha-mask quality; not universally accurate.</p>
+<div id="missingWrap"><label class="label" for="missing" style="display:flex;justify-content:space-between">Missing fragments <span id="missingText">0%</span></label><input type="range" id="missing" min="0" max="95" step="1" value="0"></div>
+</div>
+<div id="matchingOptionWrap" class="split" hidden><label class="check"><input type="checkbox" id="useMatchingReference"> Use original image for matching (optional)</label><p class="hint">Off: blind reconstruction. On: reference-assisted registration (no ML).</p></div><div id="matchReferenceWrap" hidden><label class="label" for="matchReferenceUpload">Matching reference image (required)</label><p class="hint">Original fresco or artwork at the same pixel scale as fragments. Explicit reference-assisted matching, NOT blind reconstruction; no ground-truth coordinates are read. Use a single-case DAFNE ZIP or fragment images. Browser: 4096 fragments / 8 MP reference / 32 MiB upload. Larger cases: native Studio.</p><input type="file" id="matchReferenceUpload" accept="image/*"></div>
+<div id="truthWrap" class="split" hidden><div class="truth-slot">
+<label class="label" for="truthUpload">Ground truth · evaluation only <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+<p class="hint">Upload original image for visual/pixel comparison, or a generated truth ZIP for DPA and adjacency. Never used during matching.</p>
+<input type="file" id="truthUpload" accept="image/*,.zip"><div class="truth-file" id="truthLabel">No reference selected</div><button type="button" id="clearTruth" class="quiet" hidden>Remove reference</button>
+</div></div>
+<div class="split" id="profileWrap"><label class="label" for="profile" style="margin-top:0">Performance profile</label><select id="profile"><option value="fast">Fast · fewer hypotheses</option><option value="balanced" selected>Balanced · recommended</option><option value="accurate">High accuracy · deeper search</option><option value="custom">Custom</option></select><p class="hint" id="profileHint">Balanced automatically detects the input and recovers damaged edges within the available memory. High accuracy spends more time on difficult matches.</p></div>
+<div id="batchWrap" class="split"><label class="check" style="margin:0"><input id="batch" type="checkbox"> Benchmark generated cases</label><p class="hint">Optional experiment: generate and solve a series of cases, then compare performance profiles.</p><div id="batchFields" hidden>
+<label class="label" for="counts">Piece counts</label><input id="counts" value="64, 256, 1024" placeholder="64, 256, 1024">
+<label class="label" for="seeds">Seeds</label><input id="seeds" value="42, 100">
+<label class="check"><input id="compareProfiles" type="checkbox"> Compare Fast, Balanced, High accuracy</label>
+<details><summary>More benchmark axes</summary><label class="label" for="batchCuts">Cut families (optional, comma-separated)</label><input id="batchCuts" placeholder="grid,jigsaw,random"><label class="label" for="batchAngles">Rotation modes</label><input id="batchAngles" placeholder="quarter,continuous"><label class="label" for="batchMissing">Missing rates (%)</label><input id="batchMissing" placeholder="0,10"></details>
+<p class="hint" id="batchCount">6 cases planned</p></div></div>
+<details id="advanced" class="split"><summary>Advanced settings</summary>
+<div id="seedWrap"><label class="label" for="seed">Random seed</label><input id="seed" type="number" min="0" value="42"></div>
+<div id="sampleWrap" hidden><label class="label" for="sampling">Raster sampling</label><select id="sampling"><option value="1">1× native</option><option value="2">2× oversampled</option><option value="3">3× oversampled</option><option value="4">4× oversampled</option></select><p class="hint">Import: only choose actual pre-rotation sampling.</p></div>
+<div id="customWrap" hidden><label class="label" for="strategy">Solver strategy</label><select id="strategy"><option value="auto">Adaptive</option><option value="sparse">Forced sparse grid</option></select><div id="indexWrap"><label class="label" for="edgeIndex">Grid edge index</label><select id="edgeIndex"><option value="auto">Adaptive fast + fallback</option><option value="midpoint">Fast midpoint</option><option value="legacy">V9 reference index</option><option value="mixed">Mixed experimental</option></select></div><label class="check"><input id="tune" type="checkbox" checked> Enable automatic refinement</label></div>
+</details>
+<div class="callout" id="preflight">Select an input file to start.</div>
+<div class="actions"><button id="run" class="button primary" type="submit" disabled>Generate fragments</button><button id="cancel" class="button" type="button" disabled>Cancel</button></div>
+<div id="error" class="callout error" hidden role="alert"></div>
+</form></section>
+<section class="panel content"><div class="section"><h3 id="resultTitle">Fragment output</h3><div class="status" aria-live="polite"><i class="dot" id="dot"></i><span id="stage">Ready for input</span></div></div>
+<div class="bar"><span id="progress"></span></div>
+<div id="generatorOutput">
+<div class="stats"><div class="stat"><small>Available pieces</small><b id="genCount">—</b></div><div class="stat"><small>Source canvas</small><b id="genSize" class="minor">—</b></div><div class="stat"><small>Generation time</small><b id="genTime">—</b></div></div>
+<div class="panes compare">
+<div class="view"><div class="viewhead">Source image</div><div class="canvas"><div class="empty" id="genSourceEmpty"><div class="art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>Add a source image</strong>Use an image or sample to begin.</div><img id="genSource" alt="Source before cutting" hidden></div></div>
+<div class="view"><div class="viewhead">Shuffled fragments <span id="genPreviewCount" class="sub"></span></div><div class="canvas"><div class="empty" id="genEmpty"><div class="art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>Ready to generate</strong>Configure cut family, piece count and rotation.</div><img id="genPreview" alt="Generated anonymous shuffled pieces" hidden></div></div>
+</div>
+<div class="handoff" id="handoff" hidden><div><strong>Fragments are ready</strong><p class="hint">Transfer the pieces and separate evaluation reference directly, or download them to use later.</p></div><button class="button primary" id="transfer" type="button">Send to reconstruction →</button></div>
+<div class="downloads" id="genDownloads" hidden><button class="button" type="button" id="downloadFragments">Download fragments ZIP</button><button class="button" type="button" id="downloadTruth">Download ground truth ZIP</button><button class="button" type="button" id="downloadSource">Download source PNG</button></div>
+<div class="callout" id="fitInfo" hidden></div><div class="callout">The fragments archive contains pieces and public canvas metadata only. The original and evaluation labels remain in a separate ground-truth archive.</div>
+</div>
+<div id="reconstructionOutput" hidden><div class="stats"><div class="stat"><small>Placed pieces</small><b id="placed">—</b></div><div class="stat"><small>Coverage</small><b id="coverage">—</b></div><div class="stat"><small>Solver time</small><b id="runtime">—</b></div><div class="stat"><small>DPA (rotation-aligned)</small><b id="dpa">—</b><small>Raw DPA: <span id="rawDpa">—</span></small></div><div class="stat"><small>Adjacency F1</small><b id="f1">—</b></div><div class="stat"><small>Peak process RAM</small><b id="ram">—</b></div></div>
+<div id="panes" class="panes">
+<div id="sourceView" class="view" hidden><div class="viewhead">Ground truth · evaluation only</div><div class="canvas"><img id="sourceImg" alt="Input image"></div></div>
+<div class="view"><div class="viewhead"><span id="orientationLabel">Blind reconstruction</span> <label class="check"><input id="cuts" type="checkbox" checked> Cut lines</label></div><div class="canvas"><div class="empty" id="empty"><div class="art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>No reconstruction yet</strong>Import a fragments ZIP or transfer from the generator.</div><img id="resultImg" alt="Predicted reconstruction" hidden></div></div></div>
+<div id="scanPreviewWrap" class="view" hidden><div class="viewhead">Preprocessed paper masks · inspect before trusting joins</div><div class="canvas"><img id="scanPreview" alt="Detected paper masks"></div></div>
+<label class="check" id="alignedWrap" hidden><input id="alignedPreview" type="checkbox"> Show reference-aligned preview (evaluation only)</label><div class="callout" id="comparisonInfo" hidden></div><div class="callout" id="notice">The solver never sees the original image, ground truth or cut template. Complete coverage is not proof of correct order.</div>
+<section id="benchmark" class="split" hidden><div class="section"><h3>BENCHMARK RESULTS</h3><span class="pill blue" id="benchSummary"></span></div><p class="hint">Preview shows the last completed case. Results ZIP contains each case and metrics.</p><div class="table-wrap"><table><thead><tr><th>#</th><th>Cut</th><th>Pieces</th><th>Seed</th><th>Rotation</th><th>Profile</th><th>Missing</th><th>DPA</th><th>F1</th><th>Solver s</th><th>Gate</th></tr></thead><tbody id="benchRows"></tbody></table></div></section>
+<div id="downloads" class="downloads"></div>
+<details class="split" id="diagnosticWrap" hidden><summary>Diagnostics and evaluation details</summary><pre id="diagnostics"></pre></details>
+</div><footer><span>Click an image to toggle 1:1 zoom.</span><span id="foot">Data stays local.</span></footer>
+</section></div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),token="__SESSION_TOKEN__",buildRevision="__BUILD_REVISION__";
+const native=!token.startsWith("__"),visible=(id,on)=>$(id).hidden=!on,val=id=>$(id).value, checked=id=>$(id).checked;
+const cuts=["grid","strips","horizontal-strips","jagged","wavy","jigsaw","random"],angles=["none","quarter","continuous"];
+let genOutput=null,truthFile=null,genURLs=[],inputPreviewURL=null,tabStates={},resultStage={demo:"Ready to generate",blind:"Ready for fragments"};
+let task="demo",files=[],metadata=null,metadataPending=false,busy=false,last=null,worker=null,requestId=0,pending=new Map(),poll=null,runId=0,urls=[];
+const caps={grid:262144,strips:8192,"horizontal-strips":8192,jagged:4096,wavy:4096,jigsaw:4096,random:4096,document:1024};
+const maxCount=cut=>Math.min(caps[cut]||0,native?262144:4096),batchLimit=native?64:24,uploadLimit=native?Number("__NATIVE_UPLOAD_BYTES__"):32*1024*1024;
+$("engineBadge").textContent=native?"Native CPU":"Browser · WASM";
+$("foot").textContent=native?"Local Python engine":"Browser engine · first run downloads dependencies";
+function ensureWorker(){
+  if(!worker){worker=new Worker("./worker.js?v="+encodeURIComponent(buildRevision));worker.onmessage=({data:m})=>{
+    if(m.type==="progress"){if(busy)render(m.status);else if(metadataPending)$("stage").textContent=m.status.stage;return}
+    const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(new Error(m.error)):p.resolve(m.value);
+  };worker.onerror=e=>{for(const p of pending.values())p.reject(new Error(e.message||"Browser engine failed"));pending.clear();worker?.terminate();worker=null;};}
+  return worker;
+}
+function ask(action,payload={}){return new Promise((resolve,reject)=>{const id=++requestId;pending.set(id,{resolve,reject});try{ensureWorker().postMessage({id,action,...payload})}catch(e){pending.delete(id);reject(e)}})}
+async function nativePost(path,config){
+  const body=new FormData();body.append("config",JSON.stringify(config));for(const f of files)body.append("files",f,f.name);if(path==="/api/start"&&task==="blind"&&truthFile&&!isScanMode())body.append("truth",truthFile,truthFile.name);if(path==="/api/start"&&isReferenceMode()&&$("matchReferenceUpload").files[0]){const ref=$("matchReferenceUpload").files[0];body.append("matching_reference",ref,ref.name)}
+  const r=await fetch(path,{method:"POST",headers:{"X-Studio-Token":token},body}),s=await r.json();if(!r.ok)throw Error(s.error||"Upload failed");return s;
+}
+function err(message){$("error").textContent=message||"";visible("error",!!message)}
+const controlIds=["cut","count","seed","maxSide","page","angle","missing","sampling","width","height","rows","cols","expected","profile","strategy","edgeIndex","tune","batch","counts","seeds","compareProfiles","batchCuts","batchAngles","batchMissing","useMeta","inputMode","useMatchingReference"];
+function saveTab(){tabStates[task]={files:[...files],metadata,truthFile,values:Object.fromEntries(controlIds.map(id=>[id,$(id).type==="checkbox"?checked(id):val(id)]))}}
+function updateTruth(){ $("truthLabel").textContent=truthFile?truthFile.name:"No reference selected";visible("clearTruth",!!truthFile);update() }
+function changeTask(t){
+  if(busy)return;
+  if(t!==task)saveTab();
+  const previous=task;task=t;const saved=tabStates[t];files=saved?[...saved.files]:[];metadata=saved?.metadata||null;truthFile=t==="blind"?saved?.truthFile||null:null;metadataPending=false;
+  if(saved)for(const [id,v] of Object.entries(saved.values)){if($(id).type==="checkbox")$(id).checked=v;else $(id).value=v}
+  else if(t!==previous){$("batch").checked=false;$("useMeta").checked=true;$("profile").value="balanced";$("inputMode").value="auto";$("useMatchingReference").checked=false}
+  $("upload").value="";$("truthUpload").value="";
+  $("fileLabel").textContent=files.length===1?files[0].name:files.length?files.length+" files selected":"Drop a file or click to browse";
+  $("imageTab").classList.toggle("active",t==="demo");$("fragmentTab").classList.toggle("active",t==="blind");
+  $("imageTab").setAttribute("aria-current",t==="demo"?"page":"false");$("fragmentTab").setAttribute("aria-current",t==="blind"?"page":"false");
+  $("upload").multiple=t==="blind";$("upload").accept=t==="demo"?(native?"image/*,.pdf":"image/*"):"image/*,.zip";$("prompt").textContent=t==="demo"?(native?"Choose image or PDF":"Choose image"):"Choose fragments or ZIP";
+  $("workspaceTitle").textContent=t==="demo"?"Fragment generator":"Blind reconstruction";$("workspaceIntro").textContent=t==="demo"?"Create shuffled pieces and export a reproducible case. No solving takes place.":"Import fragments, configure the solver and optionally compare with independent ground truth.";
+  $("settingsTitle").textContent=t==="demo"?"Source and cut settings":"Fragments and solver";$("resultTitle").textContent=t==="demo"?"Fragment output":"Reconstruction results";
+  if(t==="demo"&&val("cut")==="document")$("cut").value="grid";
+  $("stage").textContent=resultStage[t];$("dot").className="dot";$("progress").style.width="0%";
+  err("");updateTruth();
+}
+$("truthUpload").onchange=()=>{truthFile=$("truthUpload").files[0]||null;updateTruth()};
+$("clearTruth").onclick=()=>{truthFile=null;$("truthUpload").value="";updateTruth()};
+
+$("imageTab").onclick=()=>changeTask("demo");$("fragmentTab").onclick=()=>changeTask("blind");
+async function takeFiles(selected){
+  if(busy)return;files=Array.from(selected);metadata=null;metadataPending=false;err("");
+  $("fileLabel").textContent=files.length===1?files[0].name:files.length+" files selected";
+  if(task==="demo"){
+    genOutput=null;genURLs.forEach(URL.revokeObjectURL);genURLs=[];visible("genPreview",false);visible("genEmpty",true);visible("handoff",false);visible("genDownloads",false);
+    for(const id of ["genCount","genSize","genTime"])$(id).textContent="—";visible("fitInfo",false);
+    if(inputPreviewURL)URL.revokeObjectURL(inputPreviewURL);inputPreviewURL=null;
+    if(files.length===1&&files[0].type.startsWith("image/")){inputPreviewURL=URL.createObjectURL(files[0]);$("genSource").src=inputPreviewURL;visible("genSource",true);visible("genSourceEmpty",false)}else{visible("genSource",false);visible("genSourceEmpty",true)}
+  }
+  if(task==="blind"){$("useMeta").checked=true;$("angle").value="quarter";last=null;clearView();resultStage.blind="Ready for fragments";$("stage").textContent=resultStage.blind}
+  if(task==="blind"&&files.length&&!isReferenceMode()&&val("inputMode")!=="scan"){
+    const current=files;metadataPending=true;update();
+    try{const info=native?await nativePost("/api/inspect",{}):await ask("inspect",{files});if(files!==current)return;metadata=info;
+      if(info.metadata){const m=info.metadata;
+        $("cut").value=m.cut;$("height").value=m.height;$("width").value=m.width;
+        $("angle").value=m.angle_mode||(m.rotations?"quarter":"none");$("sampling").value=m.sampling||1;
+        if(m.grid){$("rows").value=m.grid[0];$("cols").value=m.grid[1]}$("expected").value=m.expected_count||m.piece_count;
+      }else if(["opaque-strips","continuous-strips"].includes(info.route)){$("cut").value="document";$("expected").value=info.observed_count}
+      else if(info.suggested_grid?.layouts?.length){
+        $("cut").value="grid";applyLayout(info.suggested_grid.layouts[0]);$("expected").value=info.observed_count;
+        // Rotation is not inferable from the file shape, keep user's mode.
+      }}
+    catch(e){if(files===current)err("Import inspection: "+e.message)}
+    finally{if(files===current){metadataPending=false;$("stage").textContent="Ready for input";update()}}
+  }else{update()}
+}
+$("inputMode").onchange=()=>{if(!busy&&task==="blind"&&!isReferenceMode()&&val("inputMode")!=="scan"&&files.length&&!metadata&&!metadataPending)takeFiles(files)};
+$("useMatchingReference").onchange=()=>{if(busy)return;last=null;clearView();if(!isReferenceMode()&&files.length&&val("inputMode")!=="scan"&&!metadata&&!metadataPending)takeFiles(files);else update()};
+$("upload").onchange=()=>takeFiles($("upload").files);
+$("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("drag")};$("drop").ondragleave=()=>$("drop").classList.remove("drag");$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("drag");takeFiles(e.dataTransfer.files)};
+$("sample").onclick=async()=>{if(busy)return;const c=document.createElement("canvas");c.width=512;c.height=512;const ctx=c.getContext("2d"),im=ctx.createImageData(512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){let i=(y*512+x)*4;for(let k=0;k<3;k++)im.data[i+k]=128+60*Math.sin(x*.043+y*.087+k)+35*Math.cos(x*.17-y*.069+2*k)+25*Math.sin((x*x+y*y)*.00015+k);im.data[i+3]=255}ctx.putImageData(im,0,0);const b=await new Promise(res=>c.toBlob(res,"image/png"));await takeFiles([new File([b],"synthetic-texture.png",{type:"image/png"})])};
+function applyLayout(layout){$("rows").value=layout.rows;$("cols").value=layout.cols;$("width").value=layout.width;$("height").value=layout.height}
+$("inferredLayout").oninput=()=>{const layout=metadata?.suggested_grid?.layouts[+$("inferredLayout").value];if($("inferredLayout").value!==""&&layout)applyLayout(layout);update()};
+function updateLayouts(show){
+  visible("inferredLayoutWrap",show);if(!show)return;
+  const layouts=metadata.suggested_grid.layouts,select=$("inferredLayout");
+  select.replaceChildren(new Option("Custom / edit dimensions below",""));
+  for(const [i,l] of layouts.entries())select.add(new Option(l.rows+" × "+l.cols+" · "+l.width+" × "+l.height+" px",String(i)));
+  const i=layouts.findIndex(l=>+val("rows")===l.rows&&+val("cols")===l.cols&&+val("width")===l.width&&+val("height")===l.height);
+  select.value=i<0?"":String(i);
+}
+function numericList(value,min,max){const a=value.split(",").map(s=>s.trim());if(a.some(s=>s===""||!Number.isInteger(+s)||+s<min||+s>max))throw Error("Use comma-separated integers from "+min+" to "+max);return [...new Set(a.map(Number))]}
+function choiceList(value,valid,fallback){if(!value.trim())return [fallback];const a=[...new Set(value.split(",").map(s=>s.trim()))];if(a.some(s=>!valid.includes(s)))throw Error("Unrecognized option in: "+value);return a}
+function isReferenceMode(){return task==="blind"&&checked("useMatchingReference")}
+function isScanMode(){return task==="blind"&&(isReferenceMode()||val("inputMode")==="scan"||(checked("useMeta")&&metadata&&["irregular","scan-strips"].includes(metadata.route)))}
+function autoCut(){return ["opaque-strips","continuous-strips"].includes(metadata?.route)?"document":"grid"}
+function config(){
+  const demo=task==="demo",auto=!demo&&checked("useMeta"),locked=auto&&metadata?.metadata,c=locked?metadata.metadata.cut:auto?autoCut():val("cut"),a=locked?(metadata.metadata.angle_mode||(metadata.metadata.rotations?"quarter":"none")):auto?(metadata?.route==="continuous-strips"?"continuous":"quarter"):val("angle");
+  const x={task:demo?(checked("batch")?"demo":"generate"):"blind",input_mode:demo?"digital":isReferenceMode()?"reference":val("inputMode"),cut:c,count:+val("count"),seed:+val("seed"),max_side:+val("maxSide"),page:+val("page"),width:+val("width"),height:+val("height"),rows:+val("rows"),cols:+val("cols"),expected_count:+val("expected"),angle_mode:a,rotations:a!=="none",sampling:a==="continuous"?(locked?(metadata.metadata.sampling||1):+val("sampling")):1,missing:demo?+val("missing")/100:0,profile:val("profile"),strategy:val("profile")==="custom"?val("strategy"):"auto",index_mode:val("profile")==="custom"&&c!=="document"&&["grid","strips","horizontal-strips"].includes(c)?val("edgeIndex"):"auto",tune:checked("tune"),use_metadata:!!auto,auto_layout:!!auto};
+  if(demo&&checked("batch")){
+    const batchCuts=choiceList(val("batchCuts"),cuts,c),batchAngles=choiceList(val("batchAngles"),angles,a),ns=numericList(val("counts"),1,Math.min(...batchCuts.map(maxCount))),ss=numericList(val("seeds"),0,2147483647),ms=val("batchMissing").trim()?numericList(val("batchMissing"),0,95).map(v=>v/100):[x.missing];
+    x.batch={counts:ns,seeds:ss,cuts:batchCuts,angles:batchAngles,profiles:checked("compareProfiles")?["fast","balanced","accurate"]:[x.profile],missing_rates:ms};
+  }
+  return x;
+}
+function validate(x){
+  if(!files.length)throw Error("Select an input file to start.");
+  if(metadataPending)throw Error("Reading archive metadata…");
+  if(files.reduce((s,f)=>s+f.size,0)+(task==="blind"&&!isScanMode()?(truthFile?.size||0):0)+(isReferenceMode()?($("matchReferenceUpload").files[0]?.size||0):0)>uploadLimit)throw Error("Input exceeds "+Math.floor(uploadLimit/1024/1024)+" MiB upload budget");
+  if(task==="demo"){
+    if(files.length!==1)throw Error("Select one source image.");
+    if(!native&&files[0].name.toLowerCase().endsWith(".pdf"))throw Error("Convert the PDF page to PNG, or use native Studio.");
+    if(!x.batch&&(!Number.isInteger(x.count)||x.count<1||x.count>maxCount(x.cut)))throw Error("Piece count outside supported limits.");
+    if(x.batch){const n=Object.values(x.batch).reduce((a,x)=>a*x.length,1);if(n>batchLimit)throw Error("Batch exceeds "+batchLimit+" cases.");$("batchCount").textContent=n+" experiments planned";}
+  }else{
+    const n=metadata?.observed_count||files.length,expected=x.cut==="grid"?x.rows*x.cols:x.expected_count||n;
+
+    if(x.input_mode==="reference"){if(!$("matchReferenceUpload").files[0])throw Error("Upload the original matching reference image.");return;}
+    if(x.input_mode==="scan")return;
+    if(x.auto_layout){
+      const m=metadata?.metadata;if(m&&((m.expected_count||m.piece_count)>maxCount(m.cut)||m.piece_count!==n))throw Error("Archive count invalid or beyond backend limit.");
+      if(metadata&&metadata.observed_count>(native?262144:4096))throw Error("Fragment count exceeds backend limit.");
+      // Auto mode deliberately ignores stale manual grid/size values.
+      return;
+    }
+    else if(x.cut!=="document"){
+      if(files.some(f=>f.name.toLowerCase().endsWith(".zip"))&&!metadata)throw Error("Inspect ZIP before supplying overrides.");
+      if(expected<n)throw Error("Grid/expected count has "+expected+" slots for "+n+" uploaded fragments. Increase the grid or select the suggested layout.");if(expected>maxCount(x.cut))throw Error("Complete count exceeds the backend cap.");
+      if(x.height<1||x.width<1||!Number.isInteger(x.height)||!Number.isInteger(x.width))throw Error("Invalid canvas size.");
+      if(x.cut==="grid"&&(!Number.isInteger(x.rows)||!Number.isInteger(x.cols)||x.rows<1||x.cols<1||x.rows>x.height||x.cols>x.width))throw Error("Grid does not fit canvas.");
+    }
+  }
+}
+function update(){
+  const demo=task==="demo",auto=!demo&&checked("useMeta"),locked=!!(auto&&metadata?.metadata),c=locked?metadata.metadata.cut:auto?autoCut():val("cut"),a=locked?(metadata.metadata.angle_mode||(metadata.metadata.rotations?"quarter":"none")):auto?(metadata?.route==="continuous-strips"?"continuous":"quarter"):val("angle"),rect=["grid","strips","horizontal-strips"].includes(c);
+  const scan=isScanMode();
+  const benchmarking=demo&&checked("batch");
+  visible("inputModeWrap",!demo&&!isReferenceMode());visible("matchingOptionWrap",!demo);$("useMatchingReference").disabled=busy;visible("scanHelp",scan&&!isReferenceMode());visible("matchReferenceWrap",isReferenceMode());$("matchReferenceUpload").disabled=busy;$("inputMode").disabled=busy;
+  visible("generatorOutput",demo&&!benchmarking);visible("reconstructionOutput",!demo||benchmarking);visible("truthWrap",!demo&&!scan);visible("profileWrap",!demo||benchmarking);
+  $("profile").querySelector('[value=custom]').disabled=!!scan;
+  if(scan&&val("profile")==="custom")$("profile").value="balanced";
+  $("workspaceTitle").textContent=demo?"Fragment generator":isReferenceMode()?"Reference-assisted reconstruction":"Blind reconstruction";
+  if(!last||last.state!=="done"){
+    $("orientationLabel").textContent=isReferenceMode()?"Reference-assisted reconstruction (not blind)":"Blind reconstruction";
+    $("notice").textContent=isReferenceMode()?"The original image is used for matching; missing pixels stay empty. Coverage is not accuracy.":"The blind solver never sees the original image, ground truth or cut template. Complete coverage is not proof of correct order.";
+  }
+  $("run").textContent=demo?(benchmarking?"Run benchmark":"Generate fragments"):"Run reconstruction";
+  $("resultTitle").textContent=demo?(benchmarking?"Benchmark results":"Fragment output"):"Reconstruction results";
+  $("workspaceIntro").textContent=demo?(benchmarking?"Run controlled experiments on generated fragments.":"Create shuffled pieces and export a reproducible case. No solving takes place."):isReferenceMode()?"Upload fragments and the original artwork to register them.":"Upload fragments and run; the solver automatically selects an algorithm.";
+  visible("metadataWrap",!demo&&!isReferenceMode()&&val("inputMode")!=="scan");visible("sample",demo);visible("geometryFields",!auto&&!scan);visible("manualFields",!demo&&c!=="document"&&!auto&&!scan);visible("gridFields",c==="grid");visible("expectedWrap",c!=="grid");updateLayouts(!demo&&!auto&&!scan&&c==="grid"&&!!metadata?.suggested_grid?.layouts?.length);
+  $("useMeta").disabled=busy||metadataPending;
+  $("metadataInfo").textContent=metadataPending?"Inspecting fragments…":scan&&metadata?.suggested_document?metadata.observed_count+" scanned document strips · "+metadata.suggested_document.height+" px long"+(metadata.foreground_mask_count?" · "+metadata.foreground_mask_count+" foreground masks recognized":"")+" · automatic strip rectification":scan?(metadata?.observed_count?metadata.observed_count+" input images · ":"")+"Automatic irregular-fragment detection: no fixed canvas or grid.":metadata?.metadata?JSON.stringify({pieces:metadata.observed_count,cut:metadata.metadata.cut,canvas:[metadata.metadata.width,metadata.metadata.height],rotation:metadata.metadata.angle_mode||(metadata.metadata.rotations?"quarter":"none")}):["opaque-strips","continuous-strips"].includes(metadata?.route)?metadata.observed_count+" image/document strips · common long edge "+metadata.suggested_document.height+" px · automatic strip order and rotation":metadata?.suggested_grid?metadata.observed_count+" opaque tiles · "+metadata.suggested_grid.basis+" · "+(auto?"Auto grid: "+metadata.suggested_grid.layouts[0].rows+" × "+metadata.suggested_grid.layouts[0].cols+" ("+metadata.suggested_grid.layouts[0].width+" × "+metadata.suggested_grid.layouts[0].height+" px). Layout estimated; ready to run.":"Select an alternate layout or edit dimensions."):files.length?(metadata?.observed_count?metadata.observed_count+" fragments · ":"")+"No public metadata: "+(auto?"the engine will attempt automatic setup.":"enter canvas constraints below."):"Select fragments or ZIP.";
+  if(!metadataPending&&metadata?.metadata_warning)$("metadataInfo").textContent+=" · "+metadata.metadata_warning;
+  if(!metadataPending&&metadata?.partial_masks)$("metadataInfo").textContent+=" · partial sidecar masks; remaining inputs inferred automatically.";
+  visible("demoFields",demo);visible("pageWrap",demo&&!!files[0]?.name.toLowerCase().endsWith(".pdf"));visible("missingWrap",demo);$("cut").querySelector('[value=document]').hidden=demo;
+  $("angle").querySelector('[value=continuous]').disabled=false;
+  visible("rotationHint",a==="continuous");if(c==="document")$("rotationHint").textContent="Digital elongated RGBA strips of common height; unknown missing widths cannot be inferred.";else $("rotationHint").textContent="Continuous pose depends on alpha-mask quality; not universally accurate.";$("missingText").textContent=val("missing")+"%";$("count").max=maxCount(c);$("capHint").textContent="Resource cap: "+maxCount(c).toLocaleString()+" pieces · accuracy varies";
+  visible("advanced",!scan);visible("batchWrap",demo);visible("batchFields",demo&&checked("batch"));$("count").disabled=demo&&checked("batch");visible("seedWrap",demo&&!checked("batch"));visible("sampleWrap",a==="continuous"&&!auto);visible("customWrap",(!demo||benchmarking)&&val("profile")==="custom"&&c!=="document");visible("indexWrap",rect);
+  $("strategy").querySelector('[value=sparse]').disabled=!rect;if(!rect){$("strategy").value="auto";$("edgeIndex").value="auto"}
+  $("profileHint").textContent=(isReferenceMode()?{fast:"Validated indexed reference registration.",balanced:"Validated indexed reference registration.",accurate:"Adds micro-fragment and border candidate search (experimental)."}:{fast:"Fewer hypotheses; skips the deep physical continuation stage.",balanced:"Adaptive matching and bounded physical fallback.",accurate:"Extra spectral and pictorial-continuation hypotheses for damaged physical fragments. Not an accuracy guarantee.",custom:"Manual experimental solver controls."})[val("profile")];
+  if(val("profile")==="custom"){
+    $("advanced").open=true;
+    if(rect&&val("edgeIndex")!=="auto")$("strategy").value="sparse";
+  }
+  try{validate(config());$("preflight").textContent=isReferenceMode()?"Ready · explicit reference-assisted registration (no ML)":scan?(metadata?.suggested_document?"Ready · automatic scanned-strip rectification":"Ready · automatic foreground segmentation and unconstrained rotation"):auto?"Ready · automatic geometry and rotation settings": "Ready · "+(native?"native":"browser")+" resource limits apply";$("preflight").className="callout";$("run").disabled=busy}catch(e){$("preflight").textContent=e.message;$("preflight").className=files.length?"callout warn":"callout";$("run").disabled=true}
+}
+$("configForm").addEventListener("input",update);$("configForm").addEventListener("change",update);
+function busyState(b){busy=b;$("cancel").disabled=!b;$("imageTab").disabled=b;$("fragmentTab").disabled=b;$("upload").disabled=b;$("sample").disabled=b;$("truthUpload").disabled=b;$("transfer").disabled=b;update()}
+const pct=x=>typeof x==="number"?(100*x).toFixed(2)+"%":"—",num=x=>typeof x==="number"?x.toFixed(2):"—";
+function clearView(){for(const id of ["placed","coverage","runtime","dpa","rawDpa","f1","ram"])$(id).textContent="—";visible("sourceView",false);$("panes").classList.remove("compare");visible("resultImg",false);visible("empty",true);visible("benchmark",false);visible("diagnosticWrap",false);visible("comparisonInfo",false);visible("alignedWrap",false);visible("scanPreviewWrap",false);$("alignedPreview").checked=false;$("orientationLabel").textContent=isReferenceMode()?"Reference-assisted reconstruction (not blind)":"Blind reconstruction";$("downloads").replaceChildren();urls.forEach(URL.revokeObjectURL);urls=[]}
+async function fileURL(name){if(native)return "/api/file?name="+encodeURIComponent(name)+"&v="+runId;const bytes=await ask("file",{name}),mime=name.endsWith(".png")?"image/png":name.endsWith(".zip")?"application/zip":name.endsWith(".csv")?"text/csv":"application/json";const url=URL.createObjectURL(new Blob([bytes],{type:mime}));urls.push(url);return url}
+async function showImage(name,id){const current=runId,url=await fileURL(name);if(current!==runId)return;$(id).src=url;visible(id,true);if(id==="resultImg")visible("empty",false)}
+async function showResult(){if(last?.state!=="done")return;const aligned=checked("alignedPreview")&&last.files.includes("assembly_reference_aligned.png");const name=aligned?(checked("cuts")?"assembly_reference_aligned_with_cuts.png":"assembly_reference_aligned.png"):(checked("cuts")?"assembly_with_cuts.png":"assembly.png");$("orientationLabel").textContent=aligned?"Reference-aligned · evaluation only":last.diagnostics?.matching_reference_used?"Reference-assisted reconstruction (not blind)":"Blind reconstruction";if(last.files.includes(name))await showImage(name,"resultImg")}
+$("cuts").onchange=$("alignedPreview").onchange=()=>showResult().catch(e=>err(e.message));for(const id of ["sourceImg","resultImg","scanPreview"])$(id).onclick=()=>$(id).parentElement.classList.toggle("zoom");
+function render(s){
+  $("stage").textContent=s.stage||s.state;$("dot").className="dot "+s.state;
+  const fraction=s.state==="done"?100:s.state==="running"?Math.round(((s.case||1)-1+(/Rendering/.test(s.stage)?.85:/Matching/.test(s.stage)?.52:.12))/(s.total_cases||1)*100):0;
+  $("progress").style.width=fraction+"%";
+  if(s.state==="running"&&typeof s.elapsed_seconds==="number")$("runtime").textContent=s.elapsed_seconds.toFixed(1)+" s";
+}
+function table(rows){
+  $("benchRows").replaceChildren();let passes=0,done=0;
+  for(const r of rows){const tr=document.createElement("tr");if(r.status==="done")done++;if(r.pass_95)passes++;const values=[r.case,r.cut,r.count,r.seed,r.angle_mode,r.profile,pct(r.missing),pct(r.direct_position_accuracy),pct(r.adjacency_f1),num(r.runtime_seconds),r.status==="error"?r.error:r.pass_95?"PASS":"FAIL"];for(const [i,v] of values.entries()){const td=document.createElement("td");td.textContent=v??"—";if(i===10&&r.status==="error")td.className="error";tr.append(td)}$("benchRows").append(tr)}
+  $("benchSummary").textContent=passes+" pass · "+done+"/"+rows.length+" completed";visible("benchmark",true)
+}
+async function getExport(name){
+  if(native){const r=await fetch("/api/file?name="+encodeURIComponent(name)+"&v="+runId,{cache:"no-store"});if(!r.ok)throw Error("Export unavailable: "+name);return r.blob()}
+  const bytes=await ask("file",{name});return new Blob([bytes],{type:name.endsWith(".zip")?"application/zip":"image/png"})
+}
+function downloadBlob(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+async function completeGeneration(s){
+  const got={};for(const name of ["fragments.zip","ground_truth.zip","source.png","fragments_preview.png"])got[name]=await getExport(name);
+  genURLs.forEach(URL.revokeObjectURL);genURLs=[];
+  genOutput={files:got,info:s.generation};
+  const setPreview=(id,name,empty)=>{let url=URL.createObjectURL(got[name]);genURLs.push(url);$(id).src=url;visible(id,true);visible(empty,false)};
+  setPreview("genSource","source.png","genSourceEmpty");setPreview("genPreview","fragments_preview.png","genEmpty");
+  const i=s.generation;$("genCount").textContent=i.observed+" / "+i.expected;$("genSize").textContent=i.width+" × "+i.height;$("genTime").textContent=num(i.seconds)+" s";$("genPreviewCount").textContent=i.preview_count+" shown";
+  $("fitInfo").textContent=(i.auto_fitted?"Auto-fitted "+i.preferred_size.join(" × ")+" → "+i.width+" × "+i.height+" px. Exact count retained. ":"")+(i.grid?"Grid: "+i.grid.join(" × ")+" (rows × columns). ":"")+(i.thin_cells?"Thin cells may provide limited texture evidence.":"");visible("fitInfo",!!$("fitInfo").textContent);visible("handoff",true);visible("genDownloads",true);resultStage.demo=s.stage;render(s);busyState(false);
+}
+$("downloadFragments").onclick=()=>genOutput&&downloadBlob(genOutput.files["fragments.zip"],"fragments.zip");
+$("downloadTruth").onclick=()=>genOutput&&downloadBlob(genOutput.files["ground_truth.zip"],"ground_truth.zip");
+$("downloadSource").onclick=()=>genOutput&&downloadBlob(genOutput.files["source.png"],"source.png");
+$("transfer").onclick=async()=>{if(!genOutput||busy)return;const pieces=new File([genOutput.files["fragments.zip"]],"fragments.zip",{type:"application/zip"}),truth=new File([genOutput.files["ground_truth.zip"]],"ground_truth.zip",{type:"application/zip"});changeTask("blind");$("inputMode").value="auto";$("useMatchingReference").checked=false;$("matchReferenceUpload").value="";truthFile=truth;updateTruth();await takeFiles([pieces]);};
+for(const id of ["genSource","genPreview"])$(id).onclick=()=>$(id).parentElement.classList.toggle("zoom");
+async function complete(s){
+  if(s.state==="done"&&s.generation){await completeGeneration(s);return}
+  last=s;resultStage[task]=s.stage;render(s);busyState(false);
+  if(s.state!=="done"){if(s.error)err(s.error);return}
+  const d=s.diagnostics||{},m=s.metrics||{};if(d.compute_backend)$("engineBadge").textContent=d.compute_backend==="cpp-wasm"?"C++ / WASM":d.compute_backend==="cpp-native"?"C++ native":"Python reference";
+  const hasAligned=s.files.includes("assembly_reference_aligned.png");visible("alignedWrap",hasAligned);$("alignedPreview").checked=hasAligned&&(!s.comparison?.warning||s.comparison?.pose_evaluated);
+  if(s.comparison){const c=s.comparison;const details=[];if(typeof c.raw_mae==="number")details.push("Raw MAE "+c.raw_mae.toFixed(2)+" / 255 · compared "+pct(c.compared_pixel_fraction)+" pixels.");if(typeof c.aligned_mae==="number")details.push("Aligned MAE "+c.aligned_mae.toFixed(2)+" / 255 · rotation "+c.evaluation_rotation_cw_deg+"° clockwise · "+c.orientation_method+".");if(c.warning)details.push(c.warning);details.push(c.pose_evaluated?"Independent pose evaluation; DPA allows one global rotation.":"Image comparison does not establish DPA or adjacency.");$("comparisonInfo").textContent=details.join(" ");visible("comparisonInfo",true)}
+$("placed").textContent=d.placed!=null?d.placed+" / "+d.piece_count:"—";$("coverage").textContent=pct(d.coverage);$("runtime").textContent=num(d.runtime_seconds)+(d.runtime_seconds!=null?" s":"");$("dpa").textContent=pct(m.direct_position_accuracy);$("rawDpa").textContent=pct(m.raw_position_accuracy);$("f1").textContent=pct(m.adjacency_f1);$("ram").textContent=typeof d.process_peak_rss_mib==="number"?Math.round(d.process_peak_rss_mib)+" MiB":"—";
+  $("notice").textContent=s.benchmark&&!s.metrics?"All benchmark cases failed; inspect the errors below.":s.metrics?("Strict gate: "+(m.pass_95?"PASS":"FAIL")+" · collision pixels "+m.collision_pixels+" · "+(d.algorithm||"")+" · "+d.performance_profile):("Blind result: "+(d.status||"not evaluated")+" · absolute accuracy and upright orientation may be unknown without ground truth.");
+  if(d.matching_reference_used){$("notice").textContent="Reference-assisted (not blind) · "+d.placed+" / "+d.piece_count+" accepted · rejected candidates left unplaced. Coverage counts observed pixels, NOT accuracy. No ground truth used during matching.";}
+  else if(d.scan){$("notice").textContent=(d.scan.kind==="document-strips"?"Physical document strips · ":"Irregular fragments / scans · ")+d.scan.detected_pieces+" detected from "+d.scan.input_images+" images · "+d.scan.components+" connected groups. Coverage is bounding-box occupancy, NOT accuracy. Orientation and joins are unverified. "+(d.scan.warnings||[]).join(" ");}
+  if(d.input_detection?.warning)$("notice").textContent+=" "+d.input_detection.warning;
+  $("notice").className="callout"+((s.metrics&&!m.pass_95)||d.status==="ambiguous"||d.status==="partial"||d.scan?" warn":"");
+  if(s.benchmark)table(s.benchmark);
+  $("diagnostics").textContent=JSON.stringify({diagnostics:d,metrics:s.metrics},null,2);visible("diagnosticWrap",true);
+  const names={"result.zip":"Results ZIP","fragments.zip":d.scan?"Preprocessed fragment masks ZIP":"Shuffled pieces ZIP","scan_report.json":"Scan processing report","fragments_preview.png":"Detected masks preview","assembly.png":d.matching_reference_used?"Reference-assisted image":"Blind image","assembly_with_cuts.png":d.matching_reference_used?"Reference-assisted cut overlay":"Blind cut overlay","assembly_reference_aligned.png":"Reference-aligned image","assembly_reference_aligned_with_cuts.png":"Reference-aligned cut overlay","placements.json":"Poses JSON","ambiguity.json":"Ambiguity","component_placements.json":"Component poses (selected assembly)","strip_components.json":"Provisional strip subchains","unanchored_components.json":"Unanchored groups","metrics.json":"Metrics","diagnostics.json":"Diagnostics","benchmark.csv":"Benchmark CSV","benchmark.json":"Benchmark JSON","comparison.json":"Reference comparison JSON"};
+  for(const [name,label] of Object.entries(names)){if(!s.files.includes(name))continue;const b=document.createElement("button");b.type="button";b.className="button";b.textContent=label;b.onclick=async()=>{try{b.disabled=true;const a=document.createElement("a");a.href=await fileURL(name);a.download=name;a.click()}catch(e){err(e.message)}finally{b.disabled=false}};$("downloads").append(b)}
+  if(s.files.includes("source.png")){visible("sourceView",true);$("panes").classList.add("compare");await showImage("source.png","sourceImg")}
+  if(d.scan&&s.files.includes("fragments_preview.png")){visible("scanPreviewWrap",true);await showImage("fragments_preview.png","scanPreview")}
+  await showResult();
+}
+$("configForm").onsubmit=async e=>{e.preventDefault();if(busy)return;err("");const id=++runId;try{const x=config();validate(x);last=null;clearView();if(x.task==="generate"){resultStage.blind="Ready for fragments";genOutput=null;genURLs.forEach(URL.revokeObjectURL);genURLs=[];visible("genPreview",false);visible("genEmpty",true);visible("handoff",false);visible("genDownloads",false);visible("fitInfo",false);for(const name of ["genCount","genSize","genTime"])$(name).textContent="—";$("genPreviewCount").textContent="";if(inputPreviewURL){$("genSource").src=inputPreviewURL;visible("genSource",true);visible("genSourceEmpty",false)}else{visible("genSource",false);visible("genSourceEmpty",true)}}busyState(true);render({state:"running",stage:"Preparing inputs",case:1,total_cases:1});if(native){const s=await nativePost("/api/start",x);render(s);poll=setInterval(async()=>{try{const r=await fetch("/api/status",{cache:"no-store"}),s=await r.json();if(id!==runId)return;render(s);if(s.state!=="running"){clearInterval(poll);poll=null;await complete(s)}}catch(e){clearInterval(poll);poll=null;busyState(false);err(e.message)}},600)}else{const s=await ask("run",{config:x,files,truth:task==="blind"&&!isScanMode()?truthFile:null,matchingReference:isReferenceMode()?$("matchReferenceUpload").files[0]:null});if(id===runId)await complete(s)}}catch(e){if(id===runId){busyState(false);render({state:"error",stage:task==="demo"&&!checked("batch")?"Generation failed":"Solver error"});err(e.message)}}};
+$("cancel").onclick=async()=>{if(!busy)return;++runId;if(poll){clearInterval(poll);poll=null}try{if(native)await fetch("/api/cancel",{method:"POST",headers:{"X-Studio-Token":token}});else{worker?.terminate();worker=null;for(const p of pending.values())p.reject(Error("Cancelled"));pending.clear()}}finally{busyState(false);render({state:"cancelled",stage:"Cancelled"})}};
+changeTask("demo");
+</script></body></html>

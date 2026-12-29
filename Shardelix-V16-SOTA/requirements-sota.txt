@@ -1,0 +1,15 @@
+# Core Shardelix + C++20 + Light Hybrid (CPU)
+numpy>=1.26
+scipy>=1.11
+Pillow>=10
+opencv-python-headless>=4.8
+onnxruntime>=1.18
+
+# Full SOTA GPU Training & Tier-3 Neuro-Symbolic Plugins (install on GPU/Colab)
+torch>=2.2
+torchvision>=0.17
+onnx>=1.16
+diffusers>=0.30
+transformers>=4.44
+accelerate>=0.33
+tqdm>=4.66

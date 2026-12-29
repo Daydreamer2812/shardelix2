@@ -1,0 +1,12 @@
+# Local copies of third-party datasets and download caches
+/Shardelix-V16-SOTA/data/downloads_cache/
+/Shardelix-V16-SOTA/data/sota_corpus/
+/Shardelix-V16-SOTA/data/sota_split/
+
+# Local credentials and assistant configuration
+/.agents/
+/.aws/
+/.codex/
+/.env
+/.env.*
+!/.env.example

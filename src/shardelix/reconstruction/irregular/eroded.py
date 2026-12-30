@@ -498,16 +498,27 @@ def gap_candidates(shapes, update=lambda _:None, *, sparse_degree=None, pair_bud
     # calibration, without counting a refinement twice.
     top={id(z) for z in sorted(candidates,key=lambda q:-q[0])[:refine_count]}
     candidates=[z for z in candidates if id(z) not in top]+refined
+    ml_meta = {"ml_active": False, "ml_reranker": None, "ml_rescored_candidates": 0}
     try:
         from shardelix.hybrid.dafne_enhancer import rescore_eroded_se2_candidates
-        candidates = rescore_eroded_se2_candidates(shapes, profiles, candidates)
+        from shardelix.hybrid.reranker import get_default_onnx_reranker
+        from shardelix.hybrid.bridge import get_default_onnx_outpainter
+        n_before = len(candidates)
+        if get_default_onnx_reranker() is not None or get_default_onnx_outpainter() is not None:
+            candidates = rescore_eroded_se2_candidates(shapes, profiles, candidates)
+            ml_meta = {
+                "ml_active": True,
+                "ml_reranker": "dafne_onnx_enhancer (outpainter+convnext+seam)",
+                "ml_rescored_candidates": n_before,
+            }
     except Exception:
         pass
     accepted = _consistent_candidates(shapes,candidates)
     return accepted, {"sparse_degree":sparse_degree,"gap_limit_px":float(max_gap),"retrieved_pairs":len(pairs),
                       "evaluated":len(hyps),"verified_hypotheses":len(candidates),
                       "corroborated_hypotheses":len(accepted),
-                      "cycle_supported":sum(c[-1]["loop_support"]>0 for c in accepted)}
+                      "cycle_supported":sum(c[-1]["loop_support"]>0 for c in accepted),
+                      **ml_meta}
 
 
 def rank_components(shapes, groups, joins):

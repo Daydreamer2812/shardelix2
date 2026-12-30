@@ -980,10 +980,15 @@ def reconstruct(pieces,out:Path,report,update=lambda _:None,*,pixel_cap=8_000_00
         preview.paste(im,(x,y),im);draw.text(((i%cols)*tile+6,(i//cols+1)*tile-17),p.id,fill=(40,55,45))
     preview.save(out/"fragments_preview.png")
     json_write(out/"scan_report.json",report)
-    d={"algorithm":"physical-scan-robust-edge-cpu" if robust["selected"] else ("physical-scan-classical-continuation" if deep["selected"] else ("physical-scan-gap-aware-se2" if recovery["selected"] else "physical-scan-lattice" if lattice_only else "physical-scan-sparse-hybrid-se2" if large else "physical-scan-se2-experimental")),"status":"unverified" if len(main)==len(pieces) else "partial",
+    ml_active=bool(recovery.get("ml_active"))
+    base_algo="physical-scan-robust-edge-cpu" if robust["selected"] else ("physical-scan-classical-continuation" if deep["selected"] else ("physical-scan-gap-aware-se2" if recovery["selected"] else "physical-scan-lattice" if lattice_only else "physical-scan-sparse-hybrid-se2" if large else "physical-scan-se2-experimental"))
+    if ml_active and not robust["selected"]:
+        base_algo=base_algo.replace("classical-continuation","hybrid-continuation").replace("gap-aware-se2","hybrid-gap-aware-se2")
+    d={"algorithm":base_algo,"status":"unverified" if len(main)==len(pieces) else "partial",
        "placed":len(main),"piece_count":len(pieces),"coverage":coverage,"render_collision_pixels":collision,
        "available_piece_recovery":len(main)/len(pieces),"runtime_seconds":time.perf_counter()-started,
        "accuracy_verified":False,"orientation_ambiguous":True,
+       **({"reranker":recovery.get("ml_reranker")} if ml_active else {}),
        "scan":{"kind":"irregular-fragments","gap_recovery":recovery,"deep_recovery":deep,"robust_recovery":robust,"input_images":report["input_images"],"detected_pieces":len(pieces),"components":len(groups),"lattice":lattice,"spatial_merge":spatial,"pair_search":report["pair_search"],"searched_pairs":searched,"possible_pairs":n*(n-1)//2,
                "warnings":report["warnings"],"common_scale":report["common_scale"],"resource_budget":memory_budget.describe(),"accuracy_verified":False}}
     json_write(out/"diagnostics.json",d)

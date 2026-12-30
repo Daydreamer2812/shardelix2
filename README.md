@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Shardelix-V16-SOTA/docs/assets/shardelix-mark.svg" width="92" height="92" alt="Shardelix2 logo">
+<img src="docs/assets/shardelix-mark.svg" width="92" height="92" alt="Shardelix2 logo">
 
 # Shardelix2
 
@@ -12,12 +12,12 @@ an **Immerkær 2D wavelet noise gate**, and a **C++20 `fl_cycle_bp` graph kernel
 100% blind, with zero ground-truth or reference leakage.
 
 [![Edition](https://img.shields.io/badge/edition-Shardelix2%20(V5%20Pyramid)-2563eb?style=flat-square)](https://github.com/Daydreamer2812/shardelix2)
-[![License: MIT](https://img.shields.io/badge/license-MIT-139b85?style=flat-square)](Shardelix-V16-SOTA/LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white)](Shardelix-V16-SOTA/pyproject.toml)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.6%20CUDA%2012.4-ee4c2c?style=flat-square&logo=pytorch&logoColor=white)](Shardelix-V16-SOTA/requirements-sota.txt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-139b85?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.6%20CUDA%2012.4-ee4c2c?style=flat-square&logo=pytorch&logoColor=white)](requirements-sota.txt)
 [![ONNX Models](https://img.shields.io/badge/ONNX%20Suite-7%20Models-005ced?style=flat-square&logo=onnx)](#model-zoo-weights)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20%20fl__cycle__bp-00599c?style=flat-square&logo=cplusplus)](Shardelix-V16-SOTA/cpp/core.cpp)
-[![Tests](https://img.shields.io/badge/Tests-184%2F184%20PASS-16a34a?style=flat-square)](Shardelix-V16-SOTA/tests/)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20%20fl__cycle__bp-00599c?style=flat-square&logo=cplusplus)](cpp/core.cpp)
+[![Tests](https://img.shields.io/badge/Tests-184%2F184%20PASS-16a34a?style=flat-square)](tests/)
 
 [Why Shardelix2](#-why-shardelix2-differs-from-shardelix-v1) ·
 [Architecture](#-architecture) ·
@@ -28,7 +28,7 @@ an **Immerkær 2D wavelet noise gate**, and a **C++20 `fl_cycle_bp` graph kernel
 
 <br>
 
-![Shardelix2 photographic reconstruction showcase](Shardelix-V16-SOTA/docs/assets/shardelix-photo-showcase.webp)
+![Shardelix2 photographic reconstruction showcase](docs/assets/shardelix-photo-showcase.webp)
 
 *Reference photographic reconstruction from the underlying engine core. All Shardelix2 V5 holdout benchmarks below are evaluated independently on unseen test splits with zero training overlap.*
 
@@ -117,13 +117,13 @@ All 7 ONNX models (opset 17) are trained on an **NVIDIA GeForce RTX 3060 Laptop 
 | **`FastHeteroscedasticRimOutpainter`** | `sota_rim_outpainter.onnx` | `3.26 MB` | `843,796` | Dilated UNet predicting extrapolated RGB + uncertainty $\sigma^2$ · **`ValDAFNE_HaloMAE = 20.88/255`** |
 | **`PretrainedMultiScaleBackbone`** | `sota_semantic_backbone.onnx` | `47.16 MB` | `ConvNeXt-T` | 576-D rotation-invariant semantic descriptor for blind distractor rejection |
 
-*(PyTorch EMA checkpoint [`sota_reranker_best.pt`](Shardelix-V16-SOTA/weights/sota_reranker_best.pt) is also included for continued fine-tuning.)*
+*(PyTorch EMA checkpoint [`sota_reranker_best.pt`](weights/sota_reranker_best.pt) is also included for continued fine-tuning.)*
 
 ---
 
 ## Benchmarks
 
-All results below are **100% blind** and measured on **unseen holdout splits** with zero training overlap (raw JSON: [`reports/sota_v5_toptier_holdout.json`](Shardelix-V16-SOTA/reports/sota_v5_toptier_holdout.json)). **DPA** = Direct Position Accuracy; **F1** = Neighboring Adjacency F1.
+All results below are **100% blind** and measured on **unseen holdout splits** with zero training overlap (raw JSON: [`reports/sota_v5_toptier_holdout.json`](reports/sota_v5_toptier_holdout.json)). **DPA** = Direct Position Accuracy; **F1** = Neighboring Adjacency F1.
 
 ### 1. End-to-End 6-Suite Holdout Benchmark (`Shardelix2 V5` vs. `Classical V1`)
 
@@ -147,7 +147,7 @@ All results below are **100% blind** and measured on **unseen holdout splits** w
 | **LSU Degraded Strips (3 odd)** | `95.65% / 0.00%` | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** | **`100.00% / 100.00%`** |
 
 ### 3. External Baselines & Component Ablation (`7` Unseen Hard Cases)
-Mean ± std across 3 unseen eroded `DAFNE` frescoes (`dafne_26..28`) + 4 hard unseen noisy `DIV2K` 2K photos (`div2k_0893..0896`), saved in [`reports/sota_v5_ablation_baselines.json`](Shardelix-V16-SOTA/reports/sota_v5_ablation_baselines.json):
+Mean ± std across 3 unseen eroded `DAFNE` frescoes (`dafne_26..28`) + 4 hard unseen noisy `DIV2K` 2K photos (`div2k_0893..0896`), saved in [`reports/sota_v5_ablation_baselines.json`](reports/sota_v5_ablation_baselines.json):
 
 | Method / Ablation Variant | Adjacency F1 (mean ± std) | Direct Position Acc (mean ± std) | Δ vs Gallagher (2012) |
 | :--- | :---: | :---: | :---: |
@@ -174,10 +174,9 @@ Mean ± std across 3 unseen eroded `DAFNE` frescoes (`dafne_26..28`) + 4 hard un
 <details>
 <summary><strong>Reproduce the V5 document showcase & engine tests</strong></summary>
 
-![Digital document reconstructed from 16 anonymous shuffled strips](Shardelix-V16-SOTA/docs/assets/shardelix-document-showcase.webp)
+![Digital document reconstructed from 16 anonymous shuffled strips](docs/assets/shardelix-document-showcase.webp)
 
 ```powershell
-cd Shardelix-V16-SOTA
 $env:PYTHONPATH = "src;."
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
@@ -188,13 +187,12 @@ $env:PYTHONPATH = "src;."
 
 ## Quick Start
 
-All commands run from [`Shardelix-V16-SOTA/`](Shardelix-V16-SOTA/).
+All commands run directly from the repository root (`shardelix2/`).
 
 <details>
 <summary><strong>1. Environment Setup & Native C++20 Build</strong></summary>
 
 ```powershell
-cd Shardelix-V16-SOTA
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
@@ -248,26 +246,30 @@ $env:PYTHONPATH = "src;."
 
 ```text
 shardelix2/
-├── README.md                                       # Shardelix2 top-level documentation
-├── .gitignore                                      # Excludes local dataset caches & virtualenvs
-└── Shardelix-V16-SOTA/
-    ├── cpp/core.cpp                                # C++20 kernels (fl_profiles, fl_loop_votes, fl_arc_votes, fl_cycle_bp)
-    ├── src/shardelix/
-    │   ├── native_core.py                          # ctypes bridge to _fl_core.dll
-    │   ├── hybrid/
-    │   │   ├── onnx_utils.py                       # Bounded CUDA arena session manager & persistent CPU fallback
-    │   │   ├── reranker.py                         # ONNXDualEncoderRetriever, ONNXEdgeReranker, cycle_belief_propagation
-    │   │   ├── macro_vision.py                     # Immerkær sensor, WholeTileRetriever, GlobalCanvasCoViT, JPDVT polish
-    │   │   ├── strip_reranker.py                   # Sliding-window ink-weighted document strip reranker
-    │   │   ├── dafne_enhancer.py                   # ConvNeXt-T semantic distractor gate & curved SE(2) rescorer
-    │   │   ├── bridge.py                           # ONNXRimOutpainterBridge & UncertaintyEnsembleBridge
-    │   │   ├── factor_graph.py                     # SE(2) pose-graph optimizer with SDF & must/cannot-link constraints
-    │   │   └── pipeline.py · registry.py           # 3-Tier HybridPipeline & Plugin Registry
-    │   └── reconstruction/                         # Core solvers (solver.py, strips/ordering.py, irregular/eroded.py)
-    ├── scripts/                                    # Build, dataset curation, V3–V5 trainers & holdout benchmarks
-    ├── weights/                                    # 7 exported ONNX models + PyTorch EMA checkpoint
-    ├── tests/                                      # 184 unit & integration tests (184/184 PASS)
-    └── reports/ · docs/ · benchmarks/              # Verified benchmark JSONs & technical documentation
+├── .github/                                        # CI/CD workflows, release automation, issue & PR templates
+├── src/shardelix/
+│   ├── native_core.py                              # ctypes bridge to _fl_core.dll
+│   ├── hybrid/
+│   │   ├── onnx_utils.py                           # Bounded CUDA arena session manager & persistent CPU fallback
+│   │   ├── reranker.py                             # ONNXDualEncoderRetriever, ONNXEdgeReranker, cycle_belief_propagation
+│   │   ├── macro_vision.py                         # Immerkær sensor, WholeTileRetriever, GlobalCanvasCoViT, JPDVT polish
+│   │   ├── strip_reranker.py                       # Sliding-window ink-weighted document strip reranker
+│   │   ├── dafne_enhancer.py                       # ConvNeXt-T semantic distractor gate & curved SE(2) rescorer
+│   │   ├── bridge.py                               # ONNXRimOutpainterBridge & UncertaintyEnsembleBridge
+│   │   ├── factor_graph.py                         # SE(2) pose-graph optimizer with SDF & must/cannot-link constraints
+│   │   └── pipeline.py · registry.py               # 3-Tier HybridPipeline & Plugin Registry
+│   └── reconstruction/                             # Core solvers (solver.py, strips/ordering.py, irregular/eroded.py)
+├── cpp/core.cpp                                    # C++20 kernels (fl_profiles, fl_loop_votes, fl_arc_votes, fl_cycle_bp)
+├── weights/                                        # 7 exported ONNX models + PyTorch EMA checkpoint
+├── scripts/                                        # Build, dataset curation, V3–V5 trainers & holdout benchmarks
+├── benchmarks/                                     # Classical, DAFNE, Cho-432, LSU & stress benchmark suites
+├── tests/                                          # 184 unit & integration tests (184/184 PASS)
+├── reports/ · docs/ · examples/ · web/             # Verified benchmark JSONs, docs, fixtures & browser studio
+├── pyproject.toml · setup.py · MANIFEST.in         # Standard Python packaging metadata
+├── requirements-sota.txt · app.py                  # CUDA/ONNX dependencies & studio entry point
+├── CITATION.cff · CONTRIBUTING.md · SECURITY.md    # Academic citation & governance files
+├── LICENSE · .gitignore                            # MIT license & clean ignore rules
+└── README.md                                       # Shardelix2 documentation
 ```
 
 ---
@@ -277,4 +279,4 @@ shardelix2/
 - **Information-theoretic ceiling**: Uniform flat regions (e.g., blank sky or dark plaster walls) degraded by heavy sensor noise (`dafne_28`, `div2k_0890`, `div2k_0898`) carry little local boundary mutual information. Global layout priors improve placement, but full recovery on zero-texture regions remains fundamentally ambiguous.
 - **Bounded GPU memory & zero-OOM execution**: All ONNX Runtime sessions (`reranker.py`, `macro_vision.py`, `strip_reranker.py`, `dafne_enhancer.py`, `bridge.py`) are routed through `onnx_utils.py` with `kSameAsRequested` CUDA arenas, `chunk=128` batching, and persistent CPU fallback—verified single-process zero-OOM on a 6 GB RTX 3060 Laptop GPU across all suites including `DAFNE Outpainter` and `Resurrection_102`.
 - **Research inspiration**: *JPDVT* (CVPR 2024), *DiffAssemble* (CVPR), *PuzzleFusion* (NeurIPS), *Immerkær (1996)* noise estimation, and public research datasets *DIV2K*, *DAFNE*, *Cho et al. (MIT 2010)*, and *LSU DocDataset*.
-- **License**: Released under the [MIT License](Shardelix-V16-SOTA/LICENSE).
+- **License**: Released under the [MIT License](LICENSE).

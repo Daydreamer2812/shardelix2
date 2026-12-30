@@ -1,12 +1,39 @@
-# Local copies of third-party datasets and download caches
-/Shardelix-V16-SOTA/data/downloads_cache/
-/Shardelix-V16-SOTA/data/sota_corpus/
-/Shardelix-V16-SOTA/data/sota_split/
+# Python, testing and local environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
-# Local credentials and assistant configuration
+# Build outputs and native accelerator
+build/
+dist/
+/src/shardelix/_fl_core.*
+
+# Local copies of third-party datasets, caches and experiment outputs
+/outputs/
+/data/downloads_cache/
+/data/sota_corpus/
+/data/sota_split/
+/data/external/
+/data/raw/
+/data/synthetic/
+/reports/**/previews/
+/earth-world-map-5k-8k-3840x2160-16643.jpg
+
+# Editor, OS, credentials and assistant configuration
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
 /.agents/
 /.aws/
 /.codex/
-/.env
-/.env.*
-!/.env.example
+.env
+.env.*
+!.env.example

@@ -66,6 +66,7 @@ Ordered by **ROI / Compute Cost** on an RTX 3060 Laptop GPU (`6 GB VRAM`).
    - Root cause: 1 bad cut causing cyclic wrap `[Block B | Block A]` or full-page `180°` flip.
    - Add **Boundary / Margin Prior** (`is_left_margin` / `is_right_margin` from white-margin width, paragraph indentation, stroke truncation) in `src/shardelix/hybrid/strip_reranker.py` and `src/shardelix/reconstruction/strips/ordering.py` to anchor ATSP start/end nodes.
    - Add **Global Uprightness Classifier (`0°` vs `180°`)** on the assembled preview page.
+     - *Refinement:* Do not rely only on a stroke-centroid heuristic (dense body-text pages without headers/page numbers can hover around `50/50`). If LSU shows borderline cases, train a tiny **4-layer CNN (~100 KB)** classifying text crops `0°` vs `180°` (~2 min on RTX 3060, typically `>99.5%` accuracy, zero OCR).
 2. **Temperature / Platt Scaling Calibration for `Abl_B` & `Abl_C`**
    - Create `scripts/calibrate_v6_logits.py` to fit temperature `τ` and bias `b` on the validation set so `MGC3`, `CrossAttentionSeamNet`, `GlobalCanvasCoViT`, and `fl_cycle_bp` operate on a calibrated **log-odds scale**.
    - Re-run `scripts/benchmark_ablation_and_baselines.py` to verify true isolated contribution of each layer.
@@ -83,8 +84,10 @@ Ordered by **ROI / Compute Cost** on an RTX 3060 Laptop GPU (`6 GB VRAM`).
 2. **Orthogonal Distractor Gate (`src/shardelix/hybrid/dafne_enhancer.py`)**
    - Fuse semantic/texture outlier distance (`DINOv2` + Gram matrix texture) with `SE(2)` geometric compatibility degree:
      $$s_{\text{outlier}}(i) = w_1 \, d_{\text{Mahalanobis}}\big(e_{\text{DINOv2}}(i)\big) + w_2 \, \big(-\max_{j \neq i} \text{geo\_score}(i, j)\big)$$
+     - *Pitfall (singular covariance):* `DINOv2 ViT-S/14` has `d = 384`, while a DAFNE case has `N ≈ 30–100` (`N << d`). Computing raw sample covariance `Σ ∈ ℝ^(384×384)` is singular and hurts AUROC. **Fix:** apply **PCA (`16–32` dims) + OAS/Ledoit–Wolf shrinkage**, or fuse with `kNN cosine` distance (`k = 5`).
 3. **Multi-Head Heteroscedastic Rim Outpainter V6 (`scripts/train_sota_outpainter.py`)**
    - Train on real `frag_eroded/*.png` with random `1–10 px` erosion masks.
+   - *Pitfall (palette overfitting on 25 artworks):* Mix **`50%` real `frag_eroded/*.png` + `50%` synthetic eroded cuts** with strong color/tint jitter so the outpainter learns erosion geometry rather than memorizing the 25 training fresco palettes.
    - Loss: **Gaussian NLL + Perceptual (LPIPS) + Gradient loss**.
    - Architecture: **3-head ensemble / MC-Dropout** so predicted variance $\hat{\sigma}^2(x)$ accurately tracks true error (`r > 0.60`), powering inverse-variance weighting inside `FactorGraphSE2`.
 4. **Studio Integration:** Wire `s_outlier` and improved `FactorGraphSE2` directly into `src/shardelix/reconstruction/irregular/eroded.py` so `Auto` mode flags foreign distractors and maximizes verified joins on `DAFNE_Resurrection_102.zip`.
@@ -95,7 +98,8 @@ Ordered by **ROI / Compute Cost** on an RTX 3060 Laptop GPU (`6 GB VRAM`).
 **Goal:** Break the flat-region ceiling on `dafne_28` (`43.3% / 2.8%`), `div2k_0896` (`50.0% / 48.4%`), and `cho_432_noisy` (`63.3% / 44.8%` → target `>75% F1 / >65% DPA`).
 
 1. **Backbone Choice:** `DINOv2 ViT-S/14` *(preferred over ViT-B/14 for 6 GB VRAM and fast ONNX/CPU deployment)*, frozen with lightweight **LoRA / adapter** layers.
-   - Pre-extract & cache tile features offline for the `934` train + `21` val images to keep training fast on RTX 3060.
+   - *Input resolution trap:* `ViT-S/14` uses `14×14` patches — feeding raw `28×28` `Cho-432` tiles leaves only `2×2 = 4` tokens. **Upsample tiles to `112×112` (`8×8` tokens) or `140×140` (`10×10` tokens).**
+   - *Clean-cache trap:* Caching features only on clean images causes `Layout ViT` to overfit and collapse on noisy `Cho-432` (`σ=24`, JPEG `Q=40`). **Fix:** cache **4–8 degraded augmentations** (noise / JPEG / rotation) per image, or unfreeze the last 2 ViT blocks with `fp16` + gradient checkpointing + small-batch grad accumulation.
 2. **Multi-Task Set-to-Grid Transformer (`scripts/train_v6_dinov2_layout.py`):**
    $$\mathcal{L} = \mathcal{L}_{\text{InfoNCE}}(\text{4-dir seam}) + \lambda_1 \mathcal{L}_{\text{rel-pos}}(\Delta x, \Delta y, \Delta \theta) + \lambda_2 \mathcal{L}_{\text{global-coord}}(u, v)$$
    - Predicts both normalized global coordinates $(u, v) \in [0, 1]^2$ and pairwise relative displacements $(\Delta x, \Delta y, \Delta \theta)$ across all $N$ tiles.
@@ -107,6 +111,7 @@ Ordered by **ROI / Compute Cost** on an RTX 3060 Laptop GPU (`6 GB VRAM`).
 
 1. **Spectral / Sinkhorn-Knopp QAP Relaxation**
    - Run iterative doubly-stochastic scaling on calibrated 4-direction compatibility matrices $(W_R, W_L, W_D, W_U)$ (or lightweight discrete flow matching on $S_N \times \mathbb{Z}_4^N$) before hard placement in `solve_consensus_grid`.
+   - *Border dummy sink (critical):* Right-edge and bottom-edge tiles have **no neighbor** in that direction. Standard Sinkhorn forces every row/column to sum to `1` and creates cascade errors. **Fix:** add a **dustbin / slack row & column** with threshold weight $\alpha_{\text{border}}$ (SuperGlue-style unbalanced Sinkhorn) so border tiles dump probability mass into the sink instead of forcing false joins.
 2. **C++20 Large Neighborhood Search (LNS) in `cpp/core.cpp`**
    - Replace single-tile swaps with **connected $k \times m$ block-swap / shift-and-reinsert** moves optimizing:
      $$E(\Pi) = \sum_{(i,j)\in\mathcal{E}} c_{\text{seam}}(i,j) + \beta \sum_{i=1}^N \mathcal{L}_{\text{layout}}(\Pi(i))$$
@@ -117,8 +122,10 @@ Ordered by **ROI / Compute Cost** on an RTX 3060 Laptop GPU (`6 GB VRAM`).
 1. **2-Stage Cascade + INT8 Quantization:**
    - Fast dot-product Top-K (`K = 8–12`) via `sota_edge_encoder`.
    - Route only **low-margin ambiguous pairs** through **INT8-quantized** `CrossAttentionSeamNet` (`onnxruntime.quantization`).
-2. **Modern Deep Learning Baselines (`reports/sota_v6_benchmark.json`):**
-   - Benchmark on the **exact same unseen splits** against 2–3 modern DL baselines (e.g., `DiffAssemble`, `JPDVT`, `PuzzleFusion++`).
+2. **ONNX Size & Repository Hygiene:**
+   - `DINOv2 ViT-S/14` FP32 ONNX is `~85 MB` (`>150 MB` total with existing 7 models). Export as **FP16 / INT8** (`~22 MB` for ViT-S/14) and host large checkpoints on **GitHub Releases / Git LFS** instead of committing directly to Git.
+3. **Modern Deep Learning Baselines (`reports/sota_v6_benchmark.json`):**
+   - Benchmark on the **exact same unseen splits** against 2–3 modern DL baselines (e.g., `DiffAssemble`, `JPDVT`, `PuzzleFusion++`) with identical protocol (`N`, Type 1 upright vs Type 2 rotated, `σ` / JPEG) and explicitly mark ImageNet/LAION pretraining status.
    - Report all 3 axes: **Accuracy (`DPA / F1`)**, **Zero-shot Robustness (noise / erosion / distractors)**, and **Latency / Peak RAM (CPU vs GPU)**.
 
 ---

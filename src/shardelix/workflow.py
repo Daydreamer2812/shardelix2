@@ -427,7 +427,29 @@ def case_configs(conf,browser=False):
 
 def run_job(root:Path,conf,notify=lambda s:None,*,browser=False):
     """Single source or batch; all failures retained in the benchmark report."""
+    import os
     from shardelix.reconstruction.common import json_write
+    engine_mode=str(conf.get("engine_mode","auto") or "auto").strip().lower()
+    prev_reranker_env=os.environ.get("SHARDELIX_ONNX_RERANKER")
+    prev_force_env=os.environ.get("SHARDELIX_FORCE_ML")
+    if engine_mode=="classical":
+        os.environ["SHARDELIX_ONNX_RERANKER"]="off"
+        os.environ.pop("SHARDELIX_FORCE_ML",None)
+    elif engine_mode=="hybrid":
+        os.environ.pop("SHARDELIX_ONNX_RERANKER",None)
+        os.environ["SHARDELIX_FORCE_ML"]="1"
+    else:
+        os.environ.pop("SHARDELIX_ONNX_RERANKER",None)
+        os.environ.pop("SHARDELIX_FORCE_ML",None)
+    try:
+        return _run_job_impl(root,conf,notify,browser=browser,engine_mode=engine_mode)
+    finally:
+        if prev_reranker_env is None:os.environ.pop("SHARDELIX_ONNX_RERANKER",None)
+        else:os.environ["SHARDELIX_ONNX_RERANKER"]=prev_reranker_env
+        if prev_force_env is None:os.environ.pop("SHARDELIX_FORCE_ML",None)
+        else:os.environ["SHARDELIX_FORCE_ML"]=prev_force_env
+
+def _run_job_impl(root:Path,conf,notify=lambda s:None,*,browser=False,engine_mode="auto"):
     files=sorted((root/"upload").iterdir());_check_preview(files,browser)
     if conf.get("task")=="generate":return _generate_only(root,files,conf,notify,browser)
     result=root/"result";result.mkdir(exist_ok=True)
@@ -476,5 +498,6 @@ def run_job(root:Path,conf,notify=lambda s:None,*,browser=False):
                         z.write(p,str(Path("cases")/directory.name/p.relative_to(directory/"result")))
     shutil.rmtree(root/"runs",ignore_errors=True)
     return {"state":"done","stage":"Benchmark complete" if batch else "Reconstruction exported",
-            "diagnostics":{k:v for k,v in d.items() if k in ("algorithm","runtime_seconds","status","placed","piece_count","rendered_piece_count","not_rendered","coverage","collision_pixels","render_collision_pixels","identical_piece_count","sparse_high_consensus","reciprocal_seam_fraction","expected_count","missing_count","angle_mode","sampling","available_piece_recovery","normalization_seconds","index_mode","index_fallback_used","index_query_seconds","retrieval_seconds","assembly_seconds","performance_profile","process_peak_rss_mib","workflow_elapsed_seconds","frame_anchor_status","multigap_status","extra_verification","compute_backend","fast_rescue_v13","import_geometry_mode","import_geometry","input_detection","scan","matching_reference_used","accuracy_verified","matching_backend","micro_rescue","orientation_ambiguous")},
+            "diagnostics":{k:v for k,v in d.items() if k in ("algorithm","runtime_seconds","status","placed","piece_count","rendered_piece_count","not_rendered","coverage","collision_pixels","render_collision_pixels","identical_piece_count","sparse_high_consensus","reciprocal_seam_fraction","expected_count","missing_count","angle_mode","sampling","available_piece_recovery","normalization_seconds","index_mode","index_fallback_used","index_query_seconds","retrieval_seconds","assembly_seconds","performance_profile","process_peak_rss_mib","workflow_elapsed_seconds","frame_anchor_status","multigap_status","extra_verification","compute_backend","fast_rescue_v13","import_geometry_mode","import_geometry","input_detection","scan","matching_reference_used","accuracy_verified","matching_backend","micro_rescue","orientation_ambiguous","reranker","hybrid_alpha","blind_sigma_hat","jpdvt_layout_moves","force_ml")},
+            "engine_mode":engine_mode,
             "metrics":m,"comparison":json.loads((result/"comparison.json").read_text()) if (result/"comparison.json").exists() else None,"benchmark":rows if batch else None,"files":sorted(p.name for p in result.iterdir() if p.name in DOWNLOADS)}

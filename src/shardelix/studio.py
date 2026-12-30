@@ -27,9 +27,56 @@ from shardelix.uploads import native_upload_limit, inspect_uploads, safe_zip
 def atomic_json(path,value):
     tmp=path.with_suffix(".tmp");tmp.write_text(json.dumps(value,allow_nan=False),encoding="utf-8");tmp.replace(path)
 
+def _capabilities():
+    from shardelix.native_core import backend
+    weights_dir = Path(__file__).resolve().parents[2] / "weights"
+    expected_onnx = (
+        "sota_reranker.onnx",
+        "sota_edge_encoder.onnx",
+        "sota_tile_retriever.onnx",
+        "sota_global_covit.onnx",
+        "sota_layout_vit.onnx",
+        "sota_rim_outpainter.onnx",
+        "sota_semantic_backbone.onnx",
+    )
+    found_onnx = [name for name in expected_onnx if (weights_dir / name).is_file()]
+    ort_ok = False
+    cuda_ok = False
+    ort_err = None
+    try:
+        import importlib.util
+        ort_ok = importlib.util.find_spec("onnxruntime") is not None
+        if ort_ok:
+            if importlib.util.find_spec("torch") is not None:
+                import torch  # preload CUDA 12 / cuDNN 9 DLLs on Windows
+                cuda_ok = bool(torch.cuda.is_available())
+            else:
+                import onnxruntime as ort
+                cuda_ok = "CUDAExecutionProvider" in ort.get_available_providers()
+    except Exception as exc:
+        ort_err = str(exc)[:180]
+    return {
+        "edition": "Shardelix2 V5",
+        "native_backend": backend(),
+        "onnx_runtime": ort_ok,
+        "onnx_models_found": len(found_onnx),
+        "onnx_models_total": len(expected_onnx),
+        "onnx_models": found_onnx,
+        "cuda_available": cuda_ok,
+        "python": sys.executable,
+        "onnx_ready": bool(ort_ok and len(found_onnx) > 0),
+        "error": ort_err,
+    }
+
+
 def worker(root: Path):
     status=root/"status.json"
     try:
+        # Preload PyTorch CUDA/cuDNN DLLs quietly on Windows so ONNX Runtime GPU initializes cleanly.
+        try:
+            import torch  # noqa: F401
+        except Exception:
+            pass
         conf=json.loads((root/"config.json").read_text(encoding="utf-8"))
         result=run_job(root,conf,lambda s:atomic_json(status,s))
         atomic_json(status,result)
@@ -76,7 +123,9 @@ class State:
             atomic_json(self.job/"config.json",conf)
             atomic_json(self.job/"status.json",{"state":"running","stage":"Starting worker"})
             self.started=time.monotonic()
-            self.process=subprocess.Popen([sys.executable,"-m","shardelix.studio","--worker",str(self.job)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            err_log=(self.job/"worker.log").open("wb")
+            self.process=subprocess.Popen([sys.executable,"-m","shardelix.studio","--worker",str(self.job)],stdout=subprocess.DEVNULL,stderr=err_log)
+            err_log.close()
     def cancel(self):
         with self.lock:
             if self.process and self.process.poll() is None:
@@ -100,6 +149,7 @@ def serve(port=8765,open_browser=True):
                 if u.path=="/":
                     html=Path(__file__).with_name("studio.html").read_text(encoding="utf-8").replace("__SHARDELIX_VERSION__",__version__).replace("__SESSION_TOKEN__",state.token).replace("__NATIVE_UPLOAD_BYTES__",str(native_upload_limit(state.root,multipart=True))).encode()
                     self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Content-Length",str(len(html)));self.end_headers();self.wfile.write(html)
+                elif u.path=="/api/capabilities":self.reply(_capabilities())
                 elif u.path=="/api/status":self.reply(state.status())
                 elif u.path=="/api/file":
                     name=parse_qs(u.query).get("name",[""])[0]

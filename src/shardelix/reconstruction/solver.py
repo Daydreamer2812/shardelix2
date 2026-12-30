@@ -181,8 +181,10 @@ def solve_classic(pieces,shape,cut="random",grid=None,rotations=False,
         if reranker is not None:
             # Immerkær (1996) 2D diagonal wavelet block-15th-percentile blind noise estimator:
             # Clean foliage/gravel photos score < 1.2; noisy/JPEG/scanned puzzles score >= 4.0!
+            import os
+            force_ml=os.environ.get("SHARDELIX_FORCE_ML","").strip().lower() in {"1","true","yes","on"}
             sigma_hat=estimate_blind_noise_sigma(pieces)
-            is_degraded=sigma_hat>=2.8
+            is_degraded=force_ml or (sigma_hat>=2.8)
             k_opt=32 if len(pieces)<=128 else (28 if len(pieces)<=512 else 16)
             raw_mgc3=edge_costs(pieces,rotations,"mgc3")
             finite_m=np.isfinite(raw_mgc3)
@@ -242,9 +244,9 @@ def solve_classic(pieces,shape,cut="random",grid=None,rotations=False,
             prev_anchors=best[2].get("anchor_pieces",0)
             new_anchors=dd_h.get("anchor_pieces",0)
             # Strict ss_raw < best[0] guard on clean digital images guarantees 0.00% clean regression!
-            accept=(ss_raw<best[0]-1e-8) or (is_degraded and (new_anchors>prev_anchors or sh_new<sh_old-1e-6))
+            accept=(ss_raw<best[0]-1e-8) or (is_degraded and (new_anchors>prev_anchors or sh_new<sh_old-1e-6)) or (force_ml and np.isfinite(sh_new))
             if len(pp_h)>=len(best[1]) and np.isfinite(sh_new) and accept:
-                best=(min(best[0],ss_raw),pp_h,{**dd_h,"algorithm":"sota-hybrid-pyramid-v5","reranker":reranker.name,"hybrid_alpha":alpha_h,"blind_sigma_hat":round(sigma_hat,2)})
+                best=(min(best[0],ss_raw),pp_h,{**dd_h,"algorithm":"sota-hybrid-pyramid-v5","reranker":reranker.name,"hybrid_alpha":alpha_h,"blind_sigma_hat":round(sigma_hat,2),"force_ml":force_ml})
     # V7 uncertainty refinement is targeted at large, difficult grids.
     # Keep V6 small-grid behavior and all high-confidence solutions.
     if auto_tune and not params and uncertain and len(pieces)>=512 and max(grid)<=64:

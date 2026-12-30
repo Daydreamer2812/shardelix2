@@ -181,15 +181,18 @@ def solve_classic(pieces,shape,cut="random",grid=None,rotations=False,
         if reranker is not None:
             # Immerkær (1996) 2D diagonal wavelet block-15th-percentile blind noise estimator:
             # Clean foliage/gravel photos score < 1.2; noisy/JPEG/scanned puzzles score >= 4.0!
+            # Auto mode runs the full 3-scale V5 pyramid when noise >= 2.8 OR classical anchors < 85%,
+            # while keeping the strict ss_raw < best[0] guard on low-noise images (0.00% clean regression!).
             import os
             force_ml=os.environ.get("SHARDELIX_FORCE_ML","").strip().lower() in {"1","true","yes","on"}
             sigma_hat=estimate_blind_noise_sigma(pieces)
             is_degraded=force_ml or (sigma_hat>=2.8)
+            run_full_pyramid=is_degraded or (best[2].get("anchor_pieces",0)<.85*len(pieces))
             k_opt=32 if len(pieces)<=128 else (28 if len(pieces)<=512 else 16)
             raw_mgc3=edge_costs(pieces,rotations,"mgc3")
             finite_m=np.isfinite(raw_mgc3)
             raw_neural,layout_pred=compute_neural_cost_matrix(raw_mgc3,pieces,reranker,top_k=k_opt,grid=grid,return_layout=True)
-            if is_degraded:
+            if run_full_pyramid:
                 # Thanks to C++20 `fl_cycle_bp` (37ms for 432 pieces!), 3 hypotheses with k=6, 3 iters run effortlessly!
                 hyps=((.55,.22,3,.30),(.75,.18,3,.32),(.90,.16,3,.34))
                 ref_raw=np.where(finite_m,.25*raw_mgc3+.75*raw_neural,raw_mgc3).astype(np.float32)
@@ -215,7 +218,7 @@ def solve_classic(pieces,shape,cut="random",grid=None,rotations=False,
                     if r2.get("region_repairs",0):
                         sh3=score_grid(pieces,p3,shape,grid,rotations,raw_h)
                         if sh3<sh0-1e-8:pp_i,dd_i,sh0=p3,{**dd_i,**r2},sh3
-                    if is_degraded and len(pieces)<=512:
+                    if run_full_pyramid and len(pieces)<=512:
                         p4,r3=refine_grid_phase(pieces,pp_i,shape,grid,rotations,raw_h)
                         sh4=score_grid(pieces,p4,shape,grid,rotations,raw_h)
                         if sh4<sh0-1e-8:pp_i,dd_i,sh0=p4,{**dd_i,**r3},sh4

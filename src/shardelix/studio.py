@@ -25,7 +25,16 @@ from shardelix.reconstruction.limits import GRID_MAX,MAX_PIXELS
 from shardelix.workflow import DOWNLOADS, run_job
 from shardelix.uploads import native_upload_limit, inspect_uploads, safe_zip
 def atomic_json(path,value):
-    tmp=path.with_suffix(".tmp");tmp.write_text(json.dumps(value,allow_nan=False),encoding="utf-8");tmp.replace(path)
+    tmp=path.with_suffix(".tmp")
+    data=json.dumps(value,allow_nan=False)
+    for attempt in range(20):
+        try:
+            tmp.write_text(data,encoding="utf-8")
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt==19:raise
+            time.sleep(0.01*(attempt+1))
 
 def _capabilities():
     from shardelix.native_core import backend
@@ -78,7 +87,12 @@ def worker(root: Path):
         except Exception:
             pass
         conf=json.loads((root/"config.json").read_text(encoding="utf-8"))
-        result=run_job(root,conf,lambda s:atomic_json(status,s))
+        def safe_notify(s):
+            try:
+                atomic_json(status,s)
+            except OSError:
+                pass
+        result=run_job(root,conf,safe_notify)
         atomic_json(status,result)
         return 0
     except Exception as e:

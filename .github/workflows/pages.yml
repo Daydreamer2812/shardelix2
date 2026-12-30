@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: emscripten-core/setup-emsdk@v15
+      - uses: emscripten-core/setup-emsdk@v16
         with:
           version: '4.0.15'
       - run: python scripts/build_web.py --out build/pages --wasm

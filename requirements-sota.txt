@@ -12,4 +12,4 @@ onnx>=1.16
 diffusers>=0.30
 transformers>=4.44
 accelerate>=0.33
-tqdm>=4.66
+tqdm>=4.70.2

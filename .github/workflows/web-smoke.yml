@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: emscripten-core/setup-emsdk@v15
+      - uses: emscripten-core/setup-emsdk@v16
         with:
           version: '4.0.15'
       - run: python scripts/build_web.py --out build/pages --wasm

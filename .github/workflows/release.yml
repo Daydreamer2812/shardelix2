@@ -42,7 +42,7 @@ jobs:
             test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA"
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
-      - uses: emscripten-core/setup-emsdk@v15
+      - uses: emscripten-core/setup-emsdk@v16
         if: steps.version.outputs.publish == 'true'
         with:
           version: '4.0.15'

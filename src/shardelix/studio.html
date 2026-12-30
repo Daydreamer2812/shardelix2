@@ -144,8 +144,7 @@ function changeTask(t){
 $("truthUpload").onchange=()=>{truthFile=$("truthUpload").files[0]||null;updateTruth()};
 $("clearTruth").onclick=()=>{truthFile=null;$("truthUpload").value="";updateTruth()};
 
-$("imageTab").onclick=()=>if(native){fetch("/api/capabilities",{cache:"no-store"}).then(r=>r.json()).then(c=>{if(c.onnx_ready){$("mlBadge").textContent="ONNX "+c.onnx_models_found+"/"+c.onnx_models_total+(c.cuda_available?" · CUDA":" · CPU");$("mlBadge").className="pill green";}else{$("mlBadge").textContent="NO ONNX (use .venv python)";$("mlBadge").className="pill blue";$("preflight").textContent="Warning: ONNX Runtime or weights/ not active in this Python environment. Launch with: .\\.venv\\Scripts\\python.exe app.py";$("preflight").className="callout warn";}$("engineBadge").textContent=c.native_backend==="cpp-native"?"C++20 native":c.native_backend;}).catch(()=>{$("mlBadge").textContent="AI status unknown";});}else{$("mlBadge").textContent="Browser WASM (classical)";}
-changeTask("demo");$("fragmentTab").onclick=()=>changeTask("blind");
+$("imageTab").onclick=()=>changeTask("demo");$("fragmentTab").onclick=()=>changeTask("blind");
 async function takeFiles(selected){
   if(busy)return;files=Array.from(selected);metadata=null;metadataPending=false;err("");
   $("fileLabel").textContent=files.length===1?files[0].name:files.length+" files selected";
